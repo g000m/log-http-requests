@@ -1,17 +1,3 @@
-<script>
-var LHR = {
-    response: [],
-    query_args: {
-        'orderby': 'id',
-        'order': 'DESC',
-        'page': 1,
-        'search': ''
-    },
-    nonce: '<?php echo wp_create_nonce( 'lhr_nonce' ); ?>',
-    use_exact_date: <?php echo get_user_meta( get_current_user_id(), 'lhr_use_exact_date', true ) ? 'true' : 'false'; ?>
-};
-</script>
-
 <div class="wrap">
     <h3>Log HTTP Requests</h3>
 

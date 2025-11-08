@@ -1,6 +1,15 @@
 (function($) {
     $(function() {
 
+        // Initialize LHR object with query args and response
+        LHR.response = [];
+        LHR.query_args = {
+            'orderby': 'id',
+            'order': 'DESC',
+            'page': 1,
+            'search': ''
+        };
+
         // Search input handler
         var searchTimeout;
         $(document).on('input', '.lhr-search', function() {

@@ -130,7 +130,11 @@ class Log_HTTP_Requests
 
     function admin_scripts( $hook ) {
         if ( 'tools_page_log-http-requests' == $hook ) {
-            wp_enqueue_script( 'lhr', LHR_URL . '/assets/js/admin.js', [ 'jquery' ] );
+            wp_enqueue_script( 'lhr', LHR_URL . '/assets/js/admin.js', [ 'jquery' ], LHR_VERSION, true );
+            wp_localize_script( 'lhr', 'LHR', [
+                'nonce' => wp_create_nonce( 'lhr_nonce' ),
+                'use_exact_date' => get_user_meta( get_current_user_id(), 'lhr_use_exact_date', true ) ? true : false
+            ] );
             wp_enqueue_style( 'lhr', LHR_URL . '/assets/css/admin.css' );
             wp_enqueue_style( 'media-views' );
         }
