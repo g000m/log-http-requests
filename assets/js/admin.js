@@ -1,6 +1,32 @@
 (function($) {
     $(function() {
 
+        // Search input handler
+        var searchTimeout;
+        $(document).on('input', '.lhr-search', function() {
+            clearTimeout(searchTimeout);
+            var searchValue = $(this).val();
+            searchTimeout = setTimeout(function() {
+                LHR.query_args.search = searchValue;
+                LHR.query_args.page = 1;
+                LHR.refresh();
+            }, 500);
+        });
+
+        // Screen options handler
+        $(document).on('change', '#lhr_use_exact_date', function() {
+            var isChecked = $(this).is(':checked') ? '1' : '0';
+
+            $.post(ajaxurl, {
+                'action': 'lhr_save_screen_option',
+                '_wpnonce': LHR.nonce,
+                'value': isChecked
+            }, function(response) {
+                LHR.use_exact_date = isChecked === '1';
+                LHR.refresh();
+            }, 'json');
+        });
+
         // Refresh
         LHR.refresh = function() {
             $('.lhr-refresh').text('Refreshing...').attr('disabled', 'disabled');

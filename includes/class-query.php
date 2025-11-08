@@ -30,11 +30,19 @@ class LHR_Query
         $per_page = (int) $args['per_page'];
         $limit = ( ( $page - 1 ) * $per_page ) . ',' . $per_page;
 
+        // Handle search
+        $where = '';
+        if ( ! empty( $args['search'] ) ) {
+            $search = $this->wpdb->esc_like( $args['search'] );
+            $where = $this->wpdb->prepare( "WHERE url LIKE %s", '%' . $search . '%' );
+        }
+
         $this->sql = "
             SELECT
                 SQL_CALC_FOUND_ROWS
                 id, url, request_args, response, runtime, date_added
             FROM {$this->wpdb->prefix}lhr_log
+            $where
             ORDER BY $orderby $order, id DESC
             LIMIT $limit
         ";
@@ -50,6 +58,8 @@ class LHR_Query
             'total_pages'   => $total_pages,
         ];
 
+        $use_exact_date = get_user_meta( get_current_user_id(), 'lhr_use_exact_date', true );
+
         foreach ( $results as $row ) {
             $row['status_code'] = '-';
             $response = json_decode( $row['response'], true );
@@ -58,7 +68,14 @@ class LHR_Query
             }
             $row['runtime'] = round( $row['runtime'], 4 );
             $row['date_raw'] = $row['date_added'];
-            $row['date_added'] = LHR()->time_since( $row['date_added'] );
+
+            // Use exact date or relative time based on user preference
+            if ( $use_exact_date ) {
+                $row['date_added'] = $row['date_added'];
+            } else {
+                $row['date_added'] = LHR()->time_since( $row['date_added'] );
+            }
+
             $row['url'] = esc_url( $row['url'] );
             $output[] = $row;
         }

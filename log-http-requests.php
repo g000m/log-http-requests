@@ -47,6 +47,7 @@ class Log_HTTP_Requests
         add_action( 'lhr_cleanup_cron', [ $this, 'cleanup' ] );
         add_action( 'wp_ajax_lhr_query', [ $this, 'lhr_query' ] );
         add_action( 'wp_ajax_lhr_clear', [ $this, 'lhr_clear' ] );
+        add_action( 'wp_ajax_lhr_save_screen_option', [ $this, 'lhr_save_screen_option' ] );
     }
 
 
@@ -87,7 +88,45 @@ class Log_HTTP_Requests
 
 
     function settings_page() {
+        add_screen_option( 'lhr_date_format', [
+            'label' => __( 'Date Format', 'lhr' ),
+            'default' => false,
+            'option' => 'lhr_use_exact_date'
+        ] );
+
+        add_filter( 'screen_settings', [ $this, 'render_screen_options' ], 10, 2 );
+
         include( LHR_DIR . '/templates/page-settings.php' );
+    }
+
+
+    function render_screen_options( $settings, $screen ) {
+        if ( 'tools_page_log-http-requests' !== $screen->id ) {
+            return $settings;
+        }
+
+        $checked = get_user_meta( get_current_user_id(), 'lhr_use_exact_date', true );
+
+        ob_start();
+        ?>
+        <fieldset class="lhr-screen-options">
+            <legend><?php _e( 'Date Format', 'lhr' ); ?></legend>
+            <label>
+                <input type="checkbox" id="lhr_use_exact_date" name="lhr_use_exact_date" value="1" <?php checked( $checked, '1' ); ?>>
+                <?php _e( 'Show exact date instead of relative time', 'lhr' ); ?>
+            </label>
+        </fieldset>
+        <?php
+        return $settings . ob_get_clean();
+    }
+
+
+    function lhr_save_screen_option() {
+        $this->validate();
+
+        $value = isset( $_POST['value'] ) && '1' === $_POST['value'] ? '1' : '0';
+        update_user_meta( get_current_user_id(), 'lhr_use_exact_date', $value );
+        wp_send_json_success();
     }
 
 

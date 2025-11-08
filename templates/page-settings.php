@@ -4,17 +4,22 @@ var LHR = {
     query_args: {
         'orderby': 'id',
         'order': 'DESC',
-        'page': 1
+        'page': 1,
+        'search': ''
     },
-    nonce: '<?php echo wp_create_nonce( 'lhr_nonce' ); ?>'
+    nonce: '<?php echo wp_create_nonce( 'lhr_nonce' ); ?>',
+    use_exact_date: <?php echo get_user_meta( get_current_user_id(), 'lhr_use_exact_date', true ) ? 'true' : 'false'; ?>
 };
 </script>
 
 <div class="wrap">
     <h3>Log HTTP Requests</h3>
 
-    <button class="button lhr-clear" onclick="LHR.clear()">Clear log</button>
-    <button class="button lhr-refresh" onclick="LHR.refresh()">Refresh</button>
+    <div class="lhr-controls">
+        <button class="button lhr-clear" onclick="LHR.clear()">Clear log</button>
+        <button class="button lhr-refresh" onclick="LHR.refresh()">Refresh</button>
+        <input type="search" class="lhr-search" placeholder="Search URLs..." value="">
+    </div>
     <div class="lhr-pager"></div>
     <table class="widefat lhr-listing">
         <thead>
