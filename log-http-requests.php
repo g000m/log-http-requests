@@ -83,19 +83,17 @@ class Log_HTTP_Requests
 
 
     function admin_menu() {
-        add_management_page( 'Log HTTP Requests', 'Log HTTP Requests', 'manage_options', 'log-http-requests', [ $this, 'settings_page' ] );
+        $page_hook = add_management_page( 'Log HTTP Requests', 'Log HTTP Requests', 'manage_options', 'log-http-requests', [ $this, 'settings_page' ] );
+        add_action( 'load-' . $page_hook, [ $this, 'add_screen_options' ] );
+    }
+
+
+    function add_screen_options() {
+        add_filter( 'screen_settings', [ $this, 'render_screen_options' ], 10, 2 );
     }
 
 
     function settings_page() {
-        add_screen_option( 'lhr_date_format', [
-            'label' => __( 'Date Format', 'lhr' ),
-            'default' => false,
-            'option' => 'lhr_use_exact_date'
-        ] );
-
-        add_filter( 'screen_settings', [ $this, 'render_screen_options' ], 10, 2 );
-
         include( LHR_DIR . '/templates/page-settings.php' );
     }
 

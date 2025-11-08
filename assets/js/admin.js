@@ -37,7 +37,6 @@
                 'data': LHR.query_args
             }, function(data) {
                 LHR.response = data;
-                LHR.query_args.page = 1;
 
                 var html = '';
                 $.each(data.rows, function(idx, row) {
@@ -69,7 +68,11 @@
                 'action': 'lhr_clear',
                 '_wpnonce': LHR.nonce
             }, function(data) {
+                LHR.query_args.search = '';
+                LHR.query_args.page = 1;
+                $('.lhr-search').val('');
                 $('.lhr-listing tbody').html('');
+                $('.lhr-pager').html('');
                 $('.lhr-clear').text('Clear log').removeAttr('disabled');
             }, 'json');
         }
