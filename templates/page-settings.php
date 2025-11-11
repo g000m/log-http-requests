@@ -2,8 +2,8 @@
     <h3>Log HTTP Requests</h3>
 
     <div class="lhr-controls">
-        <button class="button lhr-clear" onclick="LHR.clear()">Clear log</button>
-        <button class="button lhr-refresh" onclick="LHR.refresh()">Refresh</button>
+        <button class="button lhr-clear">Clear log</button>
+        <button class="button lhr-refresh">Refresh</button>
         <input type="search" class="lhr-search" placeholder="Search URLs..." value="">
     </div>
     <div class="lhr-pager"></div>

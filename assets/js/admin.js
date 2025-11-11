@@ -10,6 +10,16 @@
             'search': ''
         };
 
+        // Refresh button handler
+        $(document).on('click', '.lhr-refresh', function() {
+            LHR.refresh();
+        });
+
+        // Clear button handler
+        $(document).on('click', '.lhr-clear', function() {
+            LHR.clear();
+        });
+
         // Search input handler
         var searchTimeout;
         $(document).on('input', '.lhr-search', function() {
