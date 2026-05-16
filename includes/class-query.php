@@ -30,14 +30,26 @@ class LHR_Query
         $per_page = absint( $args['per_page'] );
         $offset = ( $page - 1 ) * $per_page;
 
+        $search = sanitize_text_field( $args['search'] );
+        $where = '';
+        $prepare_args = [];
+
+        if ( '' !== $search ) {
+            $where = 'WHERE url LIKE %s';
+            $prepare_args[] = '%' . $this->wpdb->esc_like( $search ) . '%';
+        }
+
+        $prepare_args[] = $offset;
+        $prepare_args[] = $per_page;
+
         $this->sql = $this->wpdb->prepare(
             "SELECT SQL_CALC_FOUND_ROWS
                 id, url, request_args, response, runtime, date_added
             FROM {$this->wpdb->prefix}lhr_log
+            $where
             ORDER BY $orderby $order, id DESC
             LIMIT %d, %d",
-            $offset,
-            $per_page
+            ...$prepare_args
         );
         $results = $this->wpdb->get_results( $this->sql, ARRAY_A );
 

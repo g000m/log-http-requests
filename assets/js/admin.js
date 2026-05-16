@@ -101,6 +101,18 @@
             $('.media-modal-backdrop').addClass('open');  
         }
 
+        // Search
+        var searchTimer;
+        $(document).on('input', '.lhr-search', function() {
+            clearTimeout(searchTimer);
+            var query = $(this).val();
+            searchTimer = setTimeout(function() {
+                LHR.query_args.search = query;
+                LHR.query_args.page = 1;
+                LHR.refresh();
+            }, 400);
+        });
+
         // Page change
         $(document).on('click', '.lhr-page:not(.active)', function() {
             LHR.query_args.page = parseInt($(this).attr('data-page'));

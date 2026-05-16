@@ -45,6 +45,19 @@
     overflow: auto;
 }
 
+/* toolbar */
+
+.lhr-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.lhr-toolbar-right .lhr-search {
+    width: 280px;
+}
+
 /* pager */
 
 .lhr-pager {
