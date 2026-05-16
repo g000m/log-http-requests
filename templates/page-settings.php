@@ -1,19 +1,19 @@
 <div class="wrap">
-    <h3>Log HTTP Requests</h3>
+    <h3><?php echo esc_html__( 'Log HTTP Requests', 'log-http-requests' ); ?></h3>
 
     <div class="lhr-controls">
-        <button class="button lhr-clear" onclick="LHR.clear()">Clear log</button>
-        <button class="button lhr-refresh" onclick="LHR.refresh()">Refresh</button>
-        <input type="search" class="lhr-search" placeholder="Search URLs..." value="">
+        <button class="button lhr-clear" onclick="LHR.clear()"><?php echo esc_html__( 'Clear log', 'log-http-requests' ); ?></button>
+        <button class="button lhr-refresh" onclick="LHR.refresh()"><?php echo esc_html__( 'Refresh', 'log-http-requests' ); ?></button>
+        <input type="search" class="lhr-search" placeholder="<?php echo esc_attr__( 'Search URLs...', 'log-http-requests' ); ?>" value="">
     </div>
     <div class="lhr-pager"></div>
     <table class="widefat lhr-listing">
         <thead>
             <tr>
-                <td>URL</td>
-                <td title="HTTP response code">Status</td>
-                <td title="seconds">Runtime</td>
-                <td>Date Added</td>
+                <td><?php echo esc_html__( 'URL', 'log-http-requests' ); ?></td>
+                <td title="<?php echo esc_attr__( 'HTTP response code', 'log-http-requests' ); ?>"><?php echo esc_html__( 'Status', 'log-http-requests' ); ?></td>
+                <td title="<?php echo esc_attr__( 'seconds', 'log-http-requests' ); ?>"><?php echo esc_html__( 'Runtime', 'log-http-requests' ); ?></td>
+                <td><?php echo esc_html__( 'Date Added', 'log-http-requests' ); ?></td>
             </tr>
         </thead>
         <tbody></tbody>
@@ -30,22 +30,22 @@
     <div class="media-modal-content">
         <div class="media-frame">
             <div class="media-frame-title">
-                <h1><?php _e( 'HTTP Request', 'lhr' ); ?></h1>
+                <h1><?php echo esc_html__( 'HTTP Request', 'log-http-requests' ); ?></h1>
             </div>
             <div class="media-frame-content">
                 <div class="modal-content-wrap">
-                    <h3>URL</h3>
+                    <h3><?php echo esc_html__( 'URL', 'log-http-requests' ); ?></h3>
                     <div>
                         [<span class="http-request-id"></span>]
                         <span class="http-url"></span>
                     </div>
                     <div class="wrapper">
                         <div class="box">
-                            <h3>Request</h3>
+                            <h3><?php echo esc_html__( 'Request', 'log-http-requests' ); ?></h3>
                             <div class="http-request-args"></div>
                         </div>
                         <div class="box">
-                            <h3>Response</h3>
+                            <h3><?php echo esc_html__( 'Response', 'log-http-requests' ); ?></h3>
                             <div class="http-response"></div>
                         </div>
                     </div>
