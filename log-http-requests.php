@@ -2,11 +2,12 @@
 /*
 Plugin Name: Log HTTP Requests
 Description: Log all those pesky WP HTTP requests
-Version: 1.5.0
+Version: 1.5.0.1
 Author: FacetWP, LLC
 Author URI: https://facetwp.com/
 Text Domain: log-http-requests
 Domain Path: /languages
+Update URI: https://github.com/g000m/log-http-requests
 
 Copyright 2023 FacetWP, LLC
 
@@ -26,6 +27,9 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 defined( 'ABSPATH' ) or exit;
 
+// Fork-only: updates from GitHub releases (see includes/fork-updater.php)
+require_once __DIR__ . '/includes/fork-updater.php';
+
 class Log_HTTP_Requests
 {
     public $query;
@@ -36,7 +40,7 @@ class Log_HTTP_Requests
     function __construct() {
 
         // setup variables
-        define( 'LHR_VERSION', '1.5.0' );
+        define( 'LHR_VERSION', '1.5.0.1' );
         define( 'LHR_DIR', dirname( __FILE__ ) );
         define( 'LHR_URL', plugins_url( '', __FILE__ ) );
         define( 'LHR_BASENAME', plugin_basename( __FILE__ ) );
