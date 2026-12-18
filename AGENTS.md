@@ -29,12 +29,12 @@ Fork of [FacetWP/log-http-requests](https://github.com/FacetWP/log-http-requests
 
 - The fork version is in `log-http-requests.php` in two places: the `Version:` header and `LHR_VERSION`. Change it only on `fork/auto-update`, and keep both values identical.
 - Format is upstream version plus a fourth segment, e.g. `1.5.0.2`, then `1.5.1.1` once upstream ships 1.5.1. Use digits and dots only, because PHP's `version_compare` treats `1.5.0-x` as older than `1.5.0`.
-- Pushing `build` with a new version makes `.github/workflows/release.yml` tag the commit, build `log-http-requests.zip` and publish the release. Sites update from that release. Publishing one is user-facing, so confirm with the user before you bump the version.
+- Pushing `build` with a new version makes `.github/workflows/release.yml` tag the commit, build `log-http-requests.zip` and `plugin-info.json`, and publish the release. Sites update from that release. Publishing one is user-facing, so confirm with the user before you bump the version.
 
 ## Gotchas
 
 - `lib/plugin-update-checker/` is vendored PUC v6.0. Don't edit it; to upgrade, replace the whole directory.
-- `fork-updater.php` limits PUC to `latest_release`. Don't remove that filter or call `setBranch()`. Otherwise PUC falls back to `master`, which is plain upstream, and sites would replace the fork.
+- Update checks read `releases/latest/download/plugin-info.json`, a release file that the workflow builds; this avoids the GitHub API and its rate limit. Don't point PUC at the bare repo URL: that switches it to API mode, which can fall back to `master` (plain upstream) and replace the fork.
 - WP-CLI loads plugins inside a function, so file-scope variables aren't global. Use `$GLOBALS`.
 - `sanitize_text_field()` strips `%XX` sequences, which breaks URL search. Use `wp_unslash()` together with `prepare()` and `esc_like()`.
 - JS objects iterate integer keys in ascending order. That is what caused upstream's "every age in seconds" bug.

@@ -1,5 +1,6 @@
-# Fork-only. Publishes a GitHub release, which installed sites pick up via
-# plugin-update-checker (includes/fork-updater.php).
+# Fork-only. Publishes a GitHub release with log-http-requests.zip and
+# plugin-info.json; installed sites check the latter via plugin-update-checker
+# (includes/fork-updater.php).
 #
 # - Push to build with a new "Version:" header -> creates tag vX.Y.Z.N + release.
 # - Push a vX.Y.Z.N tag by hand -> creates the release for that tag.
@@ -88,10 +89,41 @@ jobs:
         # .gitattributes export-ignore keeps .github/, FORK.md etc. out.
         run: git archive --format=zip --prefix=log-http-requests/ -o log-http-requests.zip "$GITHUB_SHA"
 
+      - name: Build update metadata
+        if: steps.version.outputs.skip == 'false'
+        # Sites read this from /releases/latest/download/plugin-info.json
+        # (a file download, not the rate-limited REST API).
+        run: |
+          set -euo pipefail
+          field() { sed -nE "s/^$1:[[:space:]]*(.+)$/\1/p" "$2" | head -1 | tr -d '\r'; }
+          repo_url="https://github.com/$GITHUB_REPOSITORY"
+          jq -n \
+            --arg name "$(field 'Plugin Name' log-http-requests.php)" \
+            --arg version "$VERSION" \
+            --arg download_url "$repo_url/releases/download/$TAG/log-http-requests.zip" \
+            --arg homepage "$repo_url" \
+            --arg requires "$(field 'Requires at least' readme.txt)" \
+            --arg tested "$(field 'Tested up to' readme.txt)" \
+            --arg last_updated "$(date -u '+%Y-%m-%d %H:%M:%S')" \
+            --arg description "$(field 'Description' log-http-requests.php)" \
+            --arg changelog "<p><a href=\"$repo_url/releases/tag/$TAG\">Release notes for $TAG</a></p>" \
+            '{name: $name, slug: "log-http-requests", version: $version,
+              download_url: $download_url, homepage: $homepage,
+              requires: $requires, tested: $tested, requires_php: "7.4",
+              last_updated: $last_updated,
+              sections: {description: $description, changelog: $changelog}}' \
+            > plugin-info.json
+          cat plugin-info.json
+          # Fail rather than publish metadata that would break updates.
+          jq -e --arg v "$VERSION" '.name != "" and .version == $v' plugin-info.json > /dev/null
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+
       - name: Create release
         if: steps.version.outputs.skip == 'false'
         run: |
-          gh release create "$TAG" log-http-requests.zip \
+          gh release create "$TAG" log-http-requests.zip plugin-info.json \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
             --generate-notes
