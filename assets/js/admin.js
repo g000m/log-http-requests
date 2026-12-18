@@ -50,6 +50,7 @@
                 }
                 $('.lhr-listing tbody').html(html);
                 $('.lhr-pager').html(data.pager);
+                $('.lhr-count').text(LHR.countText(data));
                 $('.lhr-refresh').text('Refresh').removeAttr('disabled');
             }, 'json');
         }
@@ -88,6 +89,7 @@
                 '_wpnonce': LHR.nonce
             }, function(data) {
                 $('.lhr-listing tbody').html('');
+                $('.lhr-count').text('');
                 $('.lhr-clear').text('Clear log').removeAttr('disabled');
             }, 'json');
         }
@@ -111,6 +113,24 @@
             $('.http-response').text(JSON.stringify(JSON.parse(data.response), null, 2));
             $('.media-modal').addClass('open');
             $('.media-modal-backdrop').addClass('open');  
+        }
+
+        // Result count: "12 matches" or "51–100 of 123 requests"
+        LHR.countText = function(data) {
+            var total = parseInt(data.total, 10) || 0;
+            if (!total) {
+                return '';
+            }
+            var noun = LHR.query_args.search
+                ? (1 === total ? 'match' : 'matches')
+                : (1 === total ? 'request' : 'requests');
+            var first = (data.page - 1) * data.per_page + 1;
+            var last = Math.min(total, data.page * data.per_page);
+
+            if (1 === first && last === total) {
+                return total + ' ' + noun;
+            }
+            return first + '–' + last + ' of ' + total + ' ' + noun;
         }
 
         // Search

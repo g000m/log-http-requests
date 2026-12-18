@@ -18,6 +18,7 @@ var LHR = {
         <div class="lhr-toolbar-left">
             <button class="button lhr-clear" onclick="LHR.clear()"><?php echo esc_html__( 'Clear log', 'log-http-requests' ); ?></button>
             <button class="button lhr-refresh" onclick="LHR.refresh()"><?php echo esc_html__( 'Refresh', 'log-http-requests' ); ?></button>
+            <span class="lhr-count" aria-live="polite"></span>
         </div>
         <div class="lhr-toolbar-right">
             <label for="lhr-search" class="screen-reader-text"><?php echo esc_html__( 'Search requests', 'log-http-requests' ); ?></label>

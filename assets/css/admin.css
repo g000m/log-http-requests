@@ -54,6 +54,11 @@
     margin-bottom: 4px;
 }
 
+.lhr-count {
+    margin-left: 8px;
+    color: #50575e;
+}
+
 .lhr-toolbar-right .lhr-search {
     width: 340px;
 }

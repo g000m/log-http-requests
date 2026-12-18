@@ -119,7 +119,11 @@ class Log_HTTP_Requests
         $data = isset( $_POST['data'] ) && is_array( $_POST['data'] ) ? $_POST['data'] : [];
         $output = [
             'rows'  => LHR()->query->get_results( $data ),
-            'pager' => LHR()->query->paginate()
+            'pager' => LHR()->query->paginate(),
+            // Already counted by the listing query (FOUND_ROWS), no extra query
+            'total'    => (int) LHR()->query->pager_args['total_rows'],
+            'page'     => (int) LHR()->query->pager_args['page'],
+            'per_page' => (int) LHR()->query->pager_args['per_page'],
         ];
 
         wp_send_json( $output );
