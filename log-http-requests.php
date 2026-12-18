@@ -2,11 +2,12 @@
 /*
 Plugin Name: Log HTTP Requests
 Description: Log all those pesky WP HTTP requests
-Version: 1.5.0
+Version: 1.5.0.4
 Author: FacetWP, LLC
 Author URI: https://facetwp.com/
 Text Domain: log-http-requests
 Domain Path: /languages
+Update URI: https://github.com/g000m/log-http-requests
 
 Copyright 2023 FacetWP, LLC
 
@@ -26,6 +27,9 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 defined( 'ABSPATH' ) or exit;
 
+// Fork-only: updates from GitHub releases (see includes/fork-updater.php)
+require_once __DIR__ . '/includes/fork-updater.php';
+
 class Log_HTTP_Requests
 {
     public $query;
@@ -36,7 +40,7 @@ class Log_HTTP_Requests
     function __construct() {
 
         // setup variables
-        define( 'LHR_VERSION', '1.5.0' );
+        define( 'LHR_VERSION', '1.5.0.4' );
         define( 'LHR_DIR', dirname( __FILE__ ) );
         define( 'LHR_URL', plugins_url( '', __FILE__ ) );
         define( 'LHR_BASENAME', plugin_basename( __FILE__ ) );
@@ -83,7 +87,38 @@ class Log_HTTP_Requests
 
 
     function admin_menu() {
-        add_management_page( 'Log HTTP Requests', 'Log HTTP Requests', 'manage_options', 'log-http-requests', [ $this, 'settings_page' ] );
+        $hook = add_management_page( 'Log HTTP Requests', 'Log HTTP Requests', 'manage_options', 'log-http-requests', [ $this, 'settings_page' ] );
+        add_action( 'load-' . $hook, [ $this, 'load_settings_page' ] );
+    }
+
+
+    function load_settings_page() {
+        add_filter( 'screen_settings', [ $this, 'screen_settings' ] );
+    }
+
+
+    /**
+     * Screen Options panel. These preferences are stored in the browser and
+     * applied by admin.js (any input with data-lhr-pref); nothing is saved
+     * on the server.
+     */
+    function screen_settings( $settings ) {
+        ob_start();
+        ?>
+        <fieldset class="screen-options lhr-screen-options">
+            <legend><?php echo esc_html__( 'Pagination', 'log-http-requests' ); ?></legend>
+            <label for="lhr-per-page"><?php echo esc_html__( 'Number of requests per page:', 'log-http-requests' ); ?></label>
+            <input type="number" id="lhr-per-page" class="screen-per-page" step="1" min="1" max="500" maxlength="3" value="50" data-default="50" data-lhr-pref="perPage">
+        </fieldset>
+        <fieldset class="metabox-prefs lhr-screen-options">
+            <legend><?php echo esc_html__( 'Dates', 'log-http-requests' ); ?></legend>
+            <label for="lhr-exact-dates">
+                <input type="checkbox" id="lhr-exact-dates" data-lhr-pref="exactDates">
+                <?php echo esc_html__( 'Show exact dates instead of relative times', 'log-http-requests' ); ?>
+            </label>
+        </fieldset>
+        <?php
+        return $settings . ob_get_clean();
     }
 
 
@@ -97,8 +132,8 @@ class Log_HTTP_Requests
 
     function admin_scripts( $hook ) {
         if ( 'tools_page_log-http-requests' == $hook ) {
-            wp_enqueue_script( 'lhr', LHR_URL . '/assets/js/admin.js', [ 'jquery' ] );
-            wp_enqueue_style( 'lhr', LHR_URL . '/assets/css/admin.css' );
+            wp_enqueue_script( 'lhr', LHR_URL . '/assets/js/admin.js', [ 'jquery' ], LHR_VERSION );
+            wp_enqueue_style( 'lhr', LHR_URL . '/assets/css/admin.css', [], LHR_VERSION );
             wp_enqueue_style( 'media-views' );
         }
     }
@@ -119,7 +154,11 @@ class Log_HTTP_Requests
         $data = isset( $_POST['data'] ) && is_array( $_POST['data'] ) ? $_POST['data'] : [];
         $output = [
             'rows'  => LHR()->query->get_results( $data ),
-            'pager' => LHR()->query->paginate()
+            'pager' => LHR()->query->paginate(),
+            // Already counted by the listing query (FOUND_ROWS), no extra query
+            'total'    => (int) LHR()->query->pager_args['total_rows'],
+            'page'     => (int) LHR()->query->pager_args['page'],
+            'per_page' => (int) LHR()->query->pager_args['per_page'],
         ];
 
         wp_send_json( $output );
