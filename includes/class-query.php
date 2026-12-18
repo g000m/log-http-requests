@@ -30,13 +30,21 @@ class LHR_Query
         $per_page = absint( $args['per_page'] );
         $offset = ( $page - 1 ) * $per_page;
 
-        $search = sanitize_text_field( $args['search'] );
+        // Space-separated terms must all appear in the URL. The raw value is
+        // only unslashed (not sanitize_text_field, which strips %XX octets
+        // that are common in URLs); prepare() + esc_like() handle safety.
+        $search = is_scalar( $args['search'] ) ? trim( wp_unslash( (string) $args['search'] ) ) : '';
+        $terms = array_slice( array_filter( preg_split( '/\s+/', $search ), 'strlen' ), 0, 10 );
         $where = '';
         $prepare_args = [];
 
-        if ( '' !== $search ) {
-            $where = 'WHERE url LIKE %s';
-            $prepare_args[] = '%' . $this->wpdb->esc_like( $search ) . '%';
+        if ( ! empty( $terms ) ) {
+            $conditions = [];
+            foreach ( $terms as $term ) {
+                $conditions[] = 'url LIKE %s';
+                $prepare_args[] = '%' . $this->wpdb->esc_like( $term ) . '%';
+            }
+            $where = 'WHERE ' . implode( ' AND ', $conditions );
         }
 
         $prepare_args[] = $offset;

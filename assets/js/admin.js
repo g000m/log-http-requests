@@ -5,11 +5,18 @@
         LHR.refresh = function() {
             $('.lhr-refresh').text('Refreshing...').attr('disabled', 'disabled');
 
+            // Ignore responses that arrive after a newer request was sent
+            var requestId = LHR.requestId = (LHR.requestId || 0) + 1;
+
             $.post(ajaxurl, {
                 'action': 'lhr_query',
                 '_wpnonce': LHR.nonce,
                 'data': LHR.query_args
             }, function(data) {
+                if (requestId !== LHR.requestId) {
+                    return;
+                }
+
                 LHR.response = data;
                 LHR.query_args.page = 1;
 
@@ -36,6 +43,11 @@
                     
                     html += tr.prop('outerHTML');
                 });
+                if ('' === html && LHR.query_args.search) {
+                    html = $('<tr class="lhr-no-results">').append(
+                        $('<td colspan="4">').text('No requests match "' + LHR.query_args.search + '"')
+                    ).prop('outerHTML');
+                }
                 $('.lhr-listing tbody').html(html);
                 $('.lhr-pager').html(data.pager);
                 $('.lhr-refresh').text('Refresh').removeAttr('disabled');
@@ -103,14 +115,30 @@
 
         // Search
         var searchTimer;
-        $(document).on('input', '.lhr-search', function() {
+        LHR.search = function(query) {
             clearTimeout(searchTimer);
+            query = $.trim(query);
+            if (query === LHR.query_args.search) {
+                return;
+            }
+            LHR.query_args.search = query;
+            LHR.query_args.page = 1;
+            LHR.refresh();
+        }
+
+        $(document).on('input', '.lhr-search', function() {
             var query = $(this).val();
+            clearTimeout(searchTimer);
             searchTimer = setTimeout(function() {
-                LHR.query_args.search = query;
-                LHR.query_args.page = 1;
-                LHR.refresh();
+                LHR.search(query);
             }, 400);
+        });
+
+        $(document).on('keydown', '.lhr-search', function(e) {
+            if (13 === e.keyCode) { // enter: search now
+                e.preventDefault();
+                LHR.search($(this).val());
+            }
         });
 
         // Page change

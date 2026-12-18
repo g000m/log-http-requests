@@ -136,3 +136,8 @@
 .modal-content-wrap {
     padding: 16px;
 }
+.lhr-listing .lhr-no-results td {
+    padding: 16px;
+    text-align: center;
+    color: #646970;
+}
