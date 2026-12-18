@@ -19,9 +19,6 @@
                     var css_class = (runtime > 1) ? ' warn' : '';
                     css_class = (runtime > 2) ? ' error' : css_class;
                     
-                    // Format date on client-side based on local timezone
-                    var dateStr = LHR.formatTimeSince(row.date_timestamp);
-                    var dateTitle = new Date(row.date_timestamp * 1000).toLocaleString();
                     
                     var tr = $('<tr>');
                     var urlTd = $('<td class="field-url">').append(
@@ -32,7 +29,7 @@
                     tr.append(urlTd);
                     tr.append($('<td class="field-status-code">').text(row.status_code));
                     tr.append($('<td class="field-runtime">').addClass(css_class).text(row.runtime));
-                    tr.append($('<td class="field-date">').attr('title', dateTitle).text(dateStr));
+                    tr.append(LHR.formatDateCell($('<td class="field-date">'), row.date_timestamp));
                     
                     html += tr.prop('outerHTML');
                 });
@@ -79,6 +76,61 @@
                 $('.lhr-clear').text('Clear log').removeAttr('disabled');
             }, 'json');
         }
+
+        // Screen Options preferences, kept in this browser (localStorage).
+        // Falls back to memory for the page view if storage is unavailable.
+        LHR.prefs = {
+            key: 'lhr_screen_prefs',
+            values: null,
+            load: function() {
+                if (null === this.values) {
+                    try {
+                        this.values = JSON.parse(window.localStorage.getItem(this.key)) || {};
+                    } catch (e) {
+                        this.values = {};
+                    }
+                }
+                return this.values;
+            },
+            get: function(name) {
+                return !!this.load()[name];
+            },
+            set: function(name, value) {
+                this.load()[name] = value;
+                try {
+                    window.localStorage.setItem(this.key, JSON.stringify(this.values));
+                } catch (e) {}
+            }
+        };
+
+        // Date cell in the local timezone: relative time with the exact date
+        // on hover, or the reverse when the "exact dates" option is on
+        LHR.formatDateCell = function($td, timestamp) {
+            var relative = LHR.formatTimeSince(timestamp);
+            var exact = new Date(timestamp * 1000).toLocaleString();
+            var showExact = LHR.prefs.get('exactDates');
+
+            return $td.attr('data-timestamp', timestamp)
+                .attr('title', showExact ? relative : exact)
+                .text(showExact ? exact : relative);
+        }
+
+        // Re-render whatever depends on preferences, without reloading data
+        LHR.applyPrefs = function() {
+            $('.lhr-listing .field-date').each(function() {
+                LHR.formatDateCell($(this), parseInt($(this).attr('data-timestamp'), 10));
+            });
+        }
+
+        // Any Screen Options checkbox with data-lhr-pref is a browser preference
+        $('[data-lhr-pref]').each(function() {
+            $(this).prop('checked', LHR.prefs.get($(this).attr('data-lhr-pref')));
+        });
+
+        $(document).on('change', '[data-lhr-pref]', function() {
+            LHR.prefs.set($(this).attr('data-lhr-pref'), $(this).is(':checked'));
+            LHR.applyPrefs();
+        });
 
         LHR.show_details = function(action) {
             var id = LHR.active_id;

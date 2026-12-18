@@ -83,7 +83,33 @@ class Log_HTTP_Requests
 
 
     function admin_menu() {
-        add_management_page( 'Log HTTP Requests', 'Log HTTP Requests', 'manage_options', 'log-http-requests', [ $this, 'settings_page' ] );
+        $hook = add_management_page( 'Log HTTP Requests', 'Log HTTP Requests', 'manage_options', 'log-http-requests', [ $this, 'settings_page' ] );
+        add_action( 'load-' . $hook, [ $this, 'load_settings_page' ] );
+    }
+
+
+    function load_settings_page() {
+        add_filter( 'screen_settings', [ $this, 'screen_settings' ] );
+    }
+
+
+    /**
+     * Screen Options panel. These preferences are stored in the browser and
+     * applied by admin.js (any checkbox with data-lhr-pref); nothing is saved
+     * on the server.
+     */
+    function screen_settings( $settings ) {
+        ob_start();
+        ?>
+        <fieldset class="metabox-prefs lhr-screen-options">
+            <legend><?php echo esc_html__( 'Dates', 'log-http-requests' ); ?></legend>
+            <label for="lhr-exact-dates">
+                <input type="checkbox" id="lhr-exact-dates" data-lhr-pref="exactDates">
+                <?php echo esc_html__( 'Show exact dates instead of relative times', 'log-http-requests' ); ?>
+            </label>
+        </fieldset>
+        <?php
+        return $settings . ob_get_clean();
     }
 
 
