@@ -6,9 +6,9 @@
  * are never part of an upstream pull request. The "Update URI" plugin header
  * stops WordPress from offering the wordpress.org build over this fork.
  *
- * To ship an update: bump "Version" (and LHR_VERSION) on the prod branch using
- * a fourth segment, e.g. 1.5.0.1 -> 1.5.0.2, then publish a GitHub release
- * from that commit. Releases marked "pre-release" are ignored.
+ * To ship an update: bump "Version" and LHR_VERSION using a fourth segment
+ * (1.5.0.1 -> 1.5.0.2) and push prod. .github/workflows/release.yml then tags
+ * and publishes the release. Releases marked "pre-release" are ignored.
  */
 
 defined( 'ABSPATH' ) or exit;
@@ -24,6 +24,10 @@ $GLOBALS['lhr_update_checker'] = \YahnisElsts\PluginUpdateChecker\v6\PucFactory:
     dirname( __DIR__ ) . '/log-http-requests.php',
     'log-http-requests'
 );
+
+// Install the zip built by .github/workflows/release.yml (clean folder name,
+// no dev files). Falls back to GitHub's source zip if a release has none.
+$GLOBALS['lhr_update_checker']->getVcsApi()->enableReleaseAssets( '/^log-http-requests\\.zip$/' );
 
 // Only ever update from a published GitHub release. Without this, PUC falls
 // back to the newest tag and then to the fork's master branch, which mirrors

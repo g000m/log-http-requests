@@ -1,0 +1,100 @@
+# Fork-only. Publishes a GitHub release, which installed sites pick up via
+# plugin-update-checker (includes/fork-updater.php).
+#
+# - Push to prod with a new "Version:" header -> creates tag vX.Y.Z.N + release.
+# - Push a vX.Y.Z.N tag by hand -> creates the release for that tag.
+#
+# One workflow instead of "tag workflow -> release workflow": tags pushed with
+# GITHUB_TOKEN never trigger other workflows, so a two-step chain would need a
+# personal access token.
+
+name: Release
+
+on:
+  push:
+    branches: [prod]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # need tags and origin/prod
+
+      - name: Read and check version
+        id: version
+        run: |
+          set -euo pipefail
+          header=$(sed -nE 's/^Version:[[:space:]]*([^[:space:]]+).*/\1/p' log-http-requests.php | head -1)
+          constant=$(sed -nE "s/.*define\( *'LHR_VERSION', *'([^']+)'.*/\1/p" log-http-requests.php | head -1)
+          echo "Version header: $header, LHR_VERSION: $constant"
+
+          if [ "$header" != "$constant" ]; then
+            echo "::error file=log-http-requests.php::Version header ($header) and LHR_VERSION ($constant) differ"
+            exit 1
+          fi
+          # Digits and dots only: "1.5.0-fork.1" sorts BELOW 1.5.0 in PHP's
+          # version_compare, so sites would never update to it.
+          if ! [[ "$header" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error file=log-http-requests.php::Version '$header' must be digits and dots, e.g. 1.5.0.2"
+            exit 1
+          fi
+
+          tag="v$header"
+          echo "version=$header" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$GITHUB_REF_NAME" != "$tag" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match plugin version $header (expected $tag)"
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/prod; then
+              echo "::error::Tag $GITHUB_REF_NAME is not on the prod branch; refusing to release it"
+              exit 1
+            fi
+          fi
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF_TYPE" = "branch" ] && git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            if [ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$GITHUB_SHA" ]; then
+              echo "::error::Tag $tag already exists on another commit. Bump the version to release this push."
+              exit 1
+            fi
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Lint PHP
+        if: steps.version.outputs.skip == 'false'
+        run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Build zip
+        if: steps.version.outputs.skip == 'false'
+        # .gitattributes export-ignore keeps .github/, FORK.md etc. out.
+        run: git archive --format=zip --prefix=log-http-requests/ -o log-http-requests.zip "$GITHUB_SHA"
+
+      - name: Create release
+        if: steps.version.outputs.skip == 'false'
+        run: |
+          gh release create "$TAG" log-http-requests.zip \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}

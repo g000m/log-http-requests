@@ -30,10 +30,18 @@ git merge --no-ff origin/fix/relative-date-units origin/feature/search origin/fo
 
 ## Release an update
 
-1. On `prod`, bump `Version:` and `LHR_VERSION` in `log-http-requests.php`
-   using a fourth segment: `1.5.0.1` -> `1.5.0.2`. After upstream ships
-   `1.5.1`, restart at `1.5.1.1`. Do not use `-suffix` versions: PHP's
+Releases are automatic (`.github/workflows/release.yml`):
+
+1. Bump `Version:` **and** `LHR_VERSION` in `log-http-requests.php` on the
+   `fork/auto-update` branch (that's where the fork version lives, so a prod
+   rebuild keeps it). Use a fourth segment: `1.5.0.1` -> `1.5.0.2`. After
+   upstream ships `1.5.1`, restart at `1.5.1.1`. Digits and dots only: PHP's
    `version_compare` treats `1.5.0-fork.1` as *older* than `1.5.0`.
-2. Push `prod`, then publish a GitHub release (not a pre-release) whose tag
-   points at that commit, e.g. `gh release create v1.5.0.2 --target prod`.
-3. Sites check every 12 hours, or click "Check for updates" on the Plugins page.
+2. Rebuild `prod` (above) and `git push --force-with-lease origin prod`.
+3. The workflow sees a version with no tag yet, lints, builds
+   `log-http-requests.zip`, and publishes release `v1.5.0.2`.
+   Pushes that don't change the version publish nothing.
+4. Sites check every 12 hours, or click "Check for updates" on the Plugins page.
+
+You can also push a `v1.5.0.2` tag by hand; the workflow releases it if it
+matches the plugin version and is on `prod`.
