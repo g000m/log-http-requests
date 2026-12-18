@@ -14,7 +14,7 @@
  * "updated" to the master branch (which mirrors upstream).
  *
  * To ship an update: bump "Version" and LHR_VERSION using a fourth segment
- * (1.5.0.2 -> 1.5.0.3) and push build. The workflow tags and publishes it.
+ * (1.5.0.3 -> 1.5.0.4) and push build. The workflow tags and publishes it.
  */
 
 defined( 'ABSPATH' ) or exit;

@@ -37,14 +37,14 @@ Releases are automatic (`.github/workflows/release.yml`):
 
 1. Bump `Version:` **and** `LHR_VERSION` in `log-http-requests.php` on the
    `fork/auto-update` branch (that's where the fork version lives, so rebuilding
-   `build` keeps it). Use a fourth segment: `1.5.0.2` -> `1.5.0.3`. After
+   `build` keeps it). Use a fourth segment: `1.5.0.3` -> `1.5.0.4`. After
    upstream ships `1.5.1`, restart at `1.5.1.1`. Digits and dots only: PHP's
    `version_compare` treats `1.5.0-fork.1` as *older* than `1.5.0`.
 2. Rebuild `build` (above) and `git push --force-with-lease origin build`.
 3. The workflow sees a version with no tag yet, lints, builds
-   `log-http-requests.zip` and `plugin-info.json`, and publishes release `v1.5.0.3`.
+   `log-http-requests.zip` and `plugin-info.json`, and publishes release `v1.5.0.4`.
    Pushes that don't change the version publish nothing.
 4. Sites check every 12 hours, or click "Check for updates" on the Plugins page.
 
-You can also push a `v1.5.0.3` tag by hand; the workflow releases it if it
+You can also push a `v1.5.0.4` tag by hand; the workflow releases it if it
 matches the plugin version and is on `build`.
