@@ -92,8 +92,9 @@
                 }
                 return this.values;
             },
-            get: function(name) {
-                return !!this.load()[name];
+            get: function(name, fallback) {
+                var value = this.load()[name];
+                return (undefined === value) ? fallback : value;
             },
             set: function(name, value) {
                 this.load()[name] = value;
@@ -108,28 +109,72 @@
         LHR.formatDateCell = function($td, timestamp) {
             var relative = LHR.formatTimeSince(timestamp);
             var exact = new Date(timestamp * 1000).toLocaleString();
-            var showExact = LHR.prefs.get('exactDates');
+            var showExact = !!LHR.prefs.get('exactDates', false);
 
             return $td.attr('data-timestamp', timestamp)
                 .attr('title', showExact ? relative : exact)
                 .text(showExact ? exact : relative);
         }
 
-        // Re-render whatever depends on preferences, without reloading data
-        LHR.applyPrefs = function() {
+        // Apply a changed preference: dates re-render in place, page size reloads
+        LHR.applyPrefs = function(name) {
+            if ('perPage' === name) {
+                var perPage = LHR.prefs.get('perPage', 50);
+                if (perPage !== LHR.query_args.per_page) {
+                    LHR.query_args.per_page = perPage;
+                    LHR.query_args.page = 1;
+                    LHR.refresh();
+                }
+                return;
+            }
             $('.lhr-listing .field-date').each(function() {
                 LHR.formatDateCell($(this), parseInt($(this).attr('data-timestamp'), 10));
             });
         }
 
-        // Any Screen Options checkbox with data-lhr-pref is a browser preference
+        // A Screen Options control's value: checkboxes are booleans, number
+        // fields are whole numbers kept within their min/max
+        LHR.prefValue = function($input) {
+            if ($input.is(':checkbox')) {
+                return $input.is(':checked');
+            }
+            var value = parseInt($input.val(), 10);
+            if (isNaN(value)) {
+                value = parseInt($input.attr('data-default'), 10);
+            }
+            return Math.min(parseInt($input.attr('max'), 10), Math.max(parseInt($input.attr('min'), 10), value));
+        }
+
+        // Any Screen Options input with data-lhr-pref is a browser preference
         $('[data-lhr-pref]').each(function() {
-            $(this).prop('checked', LHR.prefs.get($(this).attr('data-lhr-pref')));
+            var $input = $(this);
+            var value = LHR.prefs.get($input.attr('data-lhr-pref'));
+            if ($input.is(':checkbox')) {
+                $input.prop('checked', !!value);
+            }
+            else if (undefined !== value) {
+                $input.val(value);
+            }
         });
+        LHR.query_args.per_page = LHR.prefs.get('perPage', 50);
 
         $(document).on('change', '[data-lhr-pref]', function() {
-            LHR.prefs.set($(this).attr('data-lhr-pref'), $(this).is(':checked'));
-            LHR.applyPrefs();
+            var $input = $(this);
+            var value = LHR.prefValue($input);
+            if (!$input.is(':checkbox')) {
+                $input.val(value); // show the value actually used
+            }
+            LHR.prefs.set($input.attr('data-lhr-pref'), value);
+            LHR.applyPrefs($input.attr('data-lhr-pref'));
+        });
+
+        // Enter applies the field here instead of submitting WordPress's
+        // Screen Options form (which would reload the page)
+        $(document).on('keydown', 'input[data-lhr-pref]:not(:checkbox)', function(e) {
+            if (13 === e.keyCode) {
+                e.preventDefault();
+                $(this).trigger('change');
+            }
         });
 
         LHR.show_details = function(action) {

@@ -26,8 +26,9 @@ class LHR_Query
         $output = [];
         $orderby = in_array( $args['orderby'], [ 'url', 'runtime', 'date_added' ] ) ? sanitize_sql_orderby( $args['orderby'] ) : 'date_added';
         $order = in_array( $args['order'], [ 'ASC', 'DESC' ] ) ? sanitize_sql_orderby( $args['order'] ) : 'DESC';
-        $page = absint( $args['page'] );
+        $page = max( 1, absint( $args['page'] ) );
         $per_page = absint( $args['per_page'] );
+        $per_page = $per_page ? min( 500, $per_page ) : 50; // 0 would divide by zero below
         $offset = ( $page - 1 ) * $per_page;
 
         $this->sql = $this->wpdb->prepare(

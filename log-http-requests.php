@@ -95,12 +95,17 @@ class Log_HTTP_Requests
 
     /**
      * Screen Options panel. These preferences are stored in the browser and
-     * applied by admin.js (any checkbox with data-lhr-pref); nothing is saved
+     * applied by admin.js (any input with data-lhr-pref); nothing is saved
      * on the server.
      */
     function screen_settings( $settings ) {
         ob_start();
         ?>
+        <fieldset class="screen-options lhr-screen-options">
+            <legend><?php echo esc_html__( 'Pagination', 'log-http-requests' ); ?></legend>
+            <label for="lhr-per-page"><?php echo esc_html__( 'Number of requests per page:', 'log-http-requests' ); ?></label>
+            <input type="number" id="lhr-per-page" class="screen-per-page" step="1" min="1" max="500" maxlength="3" value="50" data-default="50" data-lhr-pref="perPage">
+        </fieldset>
         <fieldset class="metabox-prefs lhr-screen-options">
             <legend><?php echo esc_html__( 'Dates', 'log-http-requests' ); ?></legend>
             <label for="lhr-exact-dates">
