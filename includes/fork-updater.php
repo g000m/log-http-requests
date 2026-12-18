@@ -1,0 +1,32 @@
+<?php
+/**
+ * Fork-only: self-hosted updates from GitHub releases.
+ *
+ * This file and lib/plugin-update-checker/ exist only in the g000m fork and
+ * are never part of an upstream pull request. The "Update URI" plugin header
+ * stops WordPress from offering the wordpress.org build over this fork.
+ *
+ * To ship an update: bump "Version" (and LHR_VERSION) on the prod branch using
+ * a fourth segment, e.g. 1.5.0.1 -> 1.5.0.2, then publish a GitHub release
+ * from that commit. Releases marked "pre-release" are ignored.
+ */
+
+defined( 'ABSPATH' ) or exit;
+
+if ( ! file_exists( __DIR__ . '/../lib/plugin-update-checker/plugin-update-checker.php' ) ) {
+    return;
+}
+
+require_once __DIR__ . '/../lib/plugin-update-checker/plugin-update-checker.php';
+
+$lhr_update_checker = \YahnisElsts\PluginUpdateChecker\v6\PucFactory::buildUpdateChecker(
+    'https://github.com/g000m/log-http-requests/',
+    dirname( __DIR__ ) . '/log-http-requests.php',
+    'log-http-requests'
+);
+
+// Optional, for a private repo or to avoid GitHub API rate limits:
+// define( 'LHR_GITHUB_TOKEN', '...' ); in wp-config.php
+if ( defined( 'LHR_GITHUB_TOKEN' ) && LHR_GITHUB_TOKEN ) {
+    $lhr_update_checker->setAuthentication( LHR_GITHUB_TOKEN );
+}
