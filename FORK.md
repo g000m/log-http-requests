@@ -18,7 +18,7 @@ Upstream: https://github.com/FacetWP/log-http-requests
 | `fix/relative-date-units` | FacetWP/log-http-requests#24 | open |
 | `fix/asset-versions` | none yet | not submitted |
 | `feature/search` | none yet | not submitted |
-| `feature/exact-dates` | none yet | not submitted |
+| `feature/screen-options` | none yet | not submitted |
 | `fork/auto-update` | fork-only | n/a |
 
 ## Rebuild the build branch
@@ -28,7 +28,7 @@ git config rerere.enabled true
 git fetch upstream origin
 git checkout -B build upstream/master
 git merge --no-ff origin/fix/relative-date-units origin/fix/asset-versions origin/feature/search \
-  origin/feature/exact-dates origin/fork/auto-update
+  origin/feature/screen-options origin/fork/auto-update
 ```
 
 ## Release an update
