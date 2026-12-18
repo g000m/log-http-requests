@@ -14,6 +14,10 @@
     width: 100px;
 }
 
+.widefat .field-date {
+    white-space: nowrap;
+}
+
 .widefat .field-args,
 .widefat .field-response {
     display: none;
