@@ -123,7 +123,23 @@
             }
             LHR.query_args.search = query;
             LHR.query_args.page = 1;
+            LHR.syncUrl();
             LHR.refresh();
+        }
+
+        // Keep the search in the page address (?s=...) so it can be shared
+        LHR.syncUrl = function() {
+            if (!window.URL || !window.history || !window.history.replaceState) {
+                return;
+            }
+            var url = new URL(window.location.href);
+            if (LHR.query_args.search) {
+                url.searchParams.set('s', LHR.query_args.search);
+            }
+            else {
+                url.searchParams.delete('s');
+            }
+            window.history.replaceState(null, '', url.toString());
         }
 
         $(document).on('input', '.lhr-search', function() {
@@ -188,6 +204,15 @@
                 }
             }
         });
+
+        // Start with the search from the page address, if any
+        if (window.URL) {
+            var initialSearch = $.trim(new URL(window.location.href).searchParams.get('s') || '');
+            if (initialSearch) {
+                LHR.query_args.search = initialSearch;
+                $('.lhr-search').val(initialSearch);
+            }
+        }
 
         // Ajax
         LHR.refresh();

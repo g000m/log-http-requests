@@ -30,20 +30,18 @@ class LHR_Query
         $per_page = absint( $args['per_page'] );
         $offset = ( $page - 1 ) * $per_page;
 
-        // Space-separated terms must all appear in the URL. The raw value is
-        // only unslashed (not sanitize_text_field, which strips %XX octets
-        // that are common in URLs); prepare() + esc_like() handle safety.
+        // The raw value is only unslashed (not sanitize_text_field, which
+        // strips %XX octets that are common in URLs); every term is passed
+        // through esc_like() and prepare().
         $search = is_scalar( $args['search'] ) ? trim( wp_unslash( (string) $args['search'] ) ) : '';
-        $terms = array_slice( array_filter( preg_split( '/\s+/', $search ), 'strlen' ), 0, 10 );
         $where = '';
         $prepare_args = [];
+        $conditions = [];
 
-        if ( ! empty( $terms ) ) {
-            $conditions = [];
-            foreach ( $terms as $term ) {
-                $conditions[] = 'url LIKE %s';
-                $prepare_args[] = '%' . $this->wpdb->esc_like( $term ) . '%';
-            }
+        foreach ( $this->parse_search( $search ) as $term ) {
+            $conditions[] = $this->search_condition( $term, $prepare_args );
+        }
+        if ( ! empty( $conditions ) ) {
             $where = 'WHERE ' . implode( ' AND ', $conditions );
         }
 
@@ -85,6 +83,110 @@ class LHR_Query
         }
 
         return $output;
+    }
+
+
+    /**
+     * Parse the search box. Terms are combined with AND; each one can be:
+     *
+     *   word          URL, request or response contains "word"
+     *   url:word      URL only; also req: / request:, res: / response:
+     *   status:404    HTTP status code; status:4 matches any 4xx
+     *   method:post   HTTP method
+     *   -term         exclude rows matching term (prefixes work too)
+     *   "two words"   phrase, also after a prefix: url:"a b"
+     *
+     * Unknown prefixes (e.g. "https:") are treated as plain text.
+     *
+     * @return array[] Up to 10 terms: [ 'field', 'value', 'negate' ].
+     */
+    function parse_search( $search ) {
+        $fields = [
+            'url'      => 'url',
+            'req'      => 'request',
+            'request'  => 'request',
+            'res'      => 'response',
+            'response' => 'response',
+            'status'   => 'status',
+            'method'   => 'method',
+        ];
+        $terms = [];
+
+        // Tokens are whitespace-separated, except inside "quotes"
+        preg_match_all( '/(?:[^\s"]+|"[^"]*"?)+/', $search, $matches );
+
+        foreach ( $matches[0] as $token ) {
+            $negate = ( '-' === $token[0] && 1 < strlen( $token ) );
+            if ( $negate ) {
+                $token = substr( $token, 1 );
+            }
+
+            $field = 'any';
+            if ( preg_match( '/^([a-z]+):(.*)$/is', $token, $m ) && isset( $fields[ strtolower( $m[1] ) ] ) ) {
+                $field = $fields[ strtolower( $m[1] ) ];
+                $token = $m[2];
+            }
+
+            $value = trim( str_replace( '"', '', $token ) );
+            if ( '' !== $value ) {
+                $terms[] = [ 'field' => $field, 'value' => $value, 'negate' => $negate ];
+            }
+        }
+
+        return array_slice( $terms, 0, 10 );
+    }
+
+
+    /**
+     * SQL condition for one parsed search term; appends its values to $args.
+     */
+    function search_condition( $term, &$args ) {
+        $value = $term['value'];
+
+        if ( 'status' === $term['field'] ) {
+            if ( ctype_digit( $value ) ) {
+                $sql = 'response LIKE %s';
+                $args[] = '%' . $this->wpdb->esc_like( '"response":{"code":' . $value ) . '%';
+            }
+            else {
+                $sql = '0 = 1'; // not a status code: match nothing
+            }
+        }
+        elseif ( 'method' === $term['field'] ) {
+            $sql = 'request_args LIKE %s';
+            $args[] = '%' . $this->wpdb->esc_like( '"method":"' . strtoupper( $value ) . '"' ) . '%';
+        }
+        else {
+            $columns = [
+                'any'      => [ 'url', 'request_args', 'response' ],
+                'url'      => [ 'url' ],
+                'request'  => [ 'request_args' ],
+                'response' => [ 'response' ],
+            ];
+            $parts = [];
+
+            foreach ( $columns[ $term['field'] ] as $column ) {
+                $variants = [ $value ];
+
+                // Request/response are stored as JSON, where "/" is "\/" etc.
+                if ( 'url' !== $column ) {
+                    $json = wp_json_encode( $value );
+                    $json = is_string( $json ) ? substr( $json, 1, -1 ) : $value;
+                    if ( $json !== $value ) {
+                        $variants[] = $json;
+                    }
+                }
+
+                foreach ( $variants as $variant ) {
+                    $parts[] = "$column LIKE %s";
+                    $args[] = '%' . $this->wpdb->esc_like( $variant ) . '%';
+                }
+            }
+
+            $sql = '(' . implode( ' OR ', $parts ) . ')';
+        }
+
+        return $term['negate'] ? "NOT ($sql)" : $sql;
     }
 
 

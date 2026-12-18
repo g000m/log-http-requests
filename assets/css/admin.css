@@ -55,7 +55,31 @@
 }
 
 .lhr-toolbar-right .lhr-search {
-    width: 280px;
+    width: 340px;
+}
+
+.lhr-search-help {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 8px auto;
+}
+
+.lhr-search-help summary {
+    cursor: pointer;
+    text-align: right;
+    color: #2271b1;
+}
+
+.lhr-search-help > div {
+    margin-top: 4px;
+    padding: 4px 12px;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+}
+
+.lhr-search-syntax td {
+    padding: 2px 16px 2px 0;
+    vertical-align: top;
 }
 
 /* pager */

@@ -20,9 +20,25 @@ var LHR = {
             <button class="button lhr-refresh" onclick="LHR.refresh()"><?php echo esc_html__( 'Refresh', 'log-http-requests' ); ?></button>
         </div>
         <div class="lhr-toolbar-right">
-            <input type="search" class="lhr-search" placeholder="<?php echo esc_attr__( 'Search URLs...', 'log-http-requests' ); ?>">
+            <label for="lhr-search" class="screen-reader-text"><?php echo esc_html__( 'Search requests', 'log-http-requests' ); ?></label>
+            <input type="search" id="lhr-search" class="lhr-search" aria-describedby="lhr-search-help" placeholder="<?php echo esc_attr__( 'Search… e.g. url:ontraport.com status:4', 'log-http-requests' ); ?>">
         </div>
     </div>
+    <details class="lhr-search-help">
+        <summary><?php echo esc_html__( 'Search tips', 'log-http-requests' ); ?></summary>
+        <div id="lhr-search-help">
+            <p><?php echo esc_html__( 'All words must match, anywhere in the URL, request or response. Narrow a word with a prefix:', 'log-http-requests' ); ?></p>
+            <table class="lhr-search-syntax">
+                <tr><td><code>url:ontraport.com</code></td><td><?php echo esc_html__( 'URL only', 'log-http-requests' ); ?></td></tr>
+                <tr><td><code>req:contact_id</code> <code>res:error</code></td><td><?php echo esc_html__( 'Request only, response only', 'log-http-requests' ); ?></td></tr>
+                <tr><td><code>status:404</code> <code>status:5</code></td><td><?php echo esc_html__( 'Status code, or any 5xx', 'log-http-requests' ); ?></td></tr>
+                <tr><td><code>method:post</code></td><td><?php echo esc_html__( 'HTTP method', 'log-http-requests' ); ?></td></tr>
+                <tr><td><code>-word</code> <code>-url:cron</code></td><td><?php echo esc_html__( 'Exclude matches', 'log-http-requests' ); ?></td></tr>
+                <tr><td><code>"two words"</code></td><td><?php echo esc_html__( 'Exact phrase', 'log-http-requests' ); ?></td></tr>
+            </table>
+            <p><?php echo esc_html__( 'The search is kept in the page address, so you can bookmark or share it.', 'log-http-requests' ); ?></p>
+        </div>
+    </details>
     <div class="lhr-pager"></div>
     <table class="widefat lhr-listing">
         <thead>
