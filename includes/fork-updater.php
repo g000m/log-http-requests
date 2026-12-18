@@ -19,7 +19,7 @@ if ( ! file_exists( __DIR__ . '/../lib/plugin-update-checker/plugin-update-check
 
 require_once __DIR__ . '/../lib/plugin-update-checker/plugin-update-checker.php';
 
-$lhr_update_checker = \YahnisElsts\PluginUpdateChecker\v6\PucFactory::buildUpdateChecker(
+$GLOBALS['lhr_update_checker'] = \YahnisElsts\PluginUpdateChecker\v6\PucFactory::buildUpdateChecker(
     'https://github.com/g000m/log-http-requests/',
     dirname( __DIR__ ) . '/log-http-requests.php',
     'log-http-requests'
@@ -28,5 +28,5 @@ $lhr_update_checker = \YahnisElsts\PluginUpdateChecker\v6\PucFactory::buildUpdat
 // Optional, for a private repo or to avoid GitHub API rate limits:
 // define( 'LHR_GITHUB_TOKEN', '...' ); in wp-config.php
 if ( defined( 'LHR_GITHUB_TOKEN' ) && LHR_GITHUB_TOKEN ) {
-    $lhr_update_checker->setAuthentication( LHR_GITHUB_TOKEN );
+    $GLOBALS['lhr_update_checker']->setAuthentication( LHR_GITHUB_TOKEN );
 }
