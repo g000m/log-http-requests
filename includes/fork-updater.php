@@ -25,6 +25,14 @@ $GLOBALS['lhr_update_checker'] = \YahnisElsts\PluginUpdateChecker\v6\PucFactory:
     'log-http-requests'
 );
 
+// Only ever update from a published GitHub release. Without this, PUC falls
+// back to the newest tag and then to the fork's master branch, which mirrors
+// upstream: syncing master to a newer upstream version would make sites
+// "update" to stock upstream and lose this fork (including this updater).
+add_filter( 'puc_vcs_update_detection_strategies-log-http-requests', function ( $strategies ) {
+    return array_intersect_key( $strategies, [ 'latest_release' => true ] );
+} );
+
 // Optional, for a private repo or to avoid GitHub API rate limits:
 // define( 'LHR_GITHUB_TOKEN', '...' ); in wp-config.php
 if ( defined( 'LHR_GITHUB_TOKEN' ) && LHR_GITHUB_TOKEN ) {
