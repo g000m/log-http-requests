@@ -4,7 +4,8 @@ var LHR = {
     query_args: {
         'orderby': 'id',
         'order': 'DESC',
-        'page': 1
+        'page': 1,
+        'search': ''
     },
     nonce: '<?php echo esc_js( wp_create_nonce( 'lhr_nonce' ) ); ?>'
 };
@@ -13,8 +14,15 @@ var LHR = {
 <div class="wrap">
     <h3><?php echo esc_html__( 'Log HTTP Requests', 'log-http-requests' ); ?></h3>
 
-    <button class="button lhr-clear" onclick="LHR.clear()"><?php echo esc_html__( 'Clear log', 'log-http-requests' ); ?></button>
-    <button class="button lhr-refresh" onclick="LHR.refresh()"><?php echo esc_html__( 'Refresh', 'log-http-requests' ); ?></button>
+    <div class="lhr-toolbar">
+        <div class="lhr-toolbar-left">
+            <button class="button lhr-clear" onclick="LHR.clear()"><?php echo esc_html__( 'Clear log', 'log-http-requests' ); ?></button>
+            <button class="button lhr-refresh" onclick="LHR.refresh()"><?php echo esc_html__( 'Refresh', 'log-http-requests' ); ?></button>
+        </div>
+        <div class="lhr-toolbar-right">
+            <input type="search" class="lhr-search" placeholder="<?php echo esc_attr__( 'Search URLs...', 'log-http-requests' ); ?>">
+        </div>
+    </div>
     <div class="lhr-pager"></div>
     <table class="widefat lhr-listing">
         <thead>
