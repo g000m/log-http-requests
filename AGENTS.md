@@ -13,10 +13,10 @@ Fork of [FacetWP/log-http-requests](https://github.com/FacetWP/log-http-requests
 |---|---|
 | Fix or feature that upstream could accept | New `fix/*` or `feature/*` from `upstream/master` |
 | Fork-only work: updater, version, CI, docs like this file | `fork/auto-update` |
-| Anything else | Not `prod` and not `master` |
+| Anything else | Not `build` and not `master` |
 
 - **`master`** mirrors upstream. Only fast-forward it: `git push origin upstream/master:master`.
-- **`prod`** is the default branch and is built, never edited directly. Rebuild it with the command in `FORK.md`, add any new branch to that merge list and to the table in `FORK.md`, then run `git push --force-with-lease origin prod`.
+- **`build`** is the default branch. It is generated, never edited directly. Rebuild it with the command in `FORK.md`, add any new branch to that merge list and to the table in `FORK.md`, then run `git push --force-with-lease origin build`.
 
 ## Rules for upstream branches
 
@@ -29,7 +29,7 @@ Fork of [FacetWP/log-http-requests](https://github.com/FacetWP/log-http-requests
 
 - The fork version is in `log-http-requests.php` in two places: the `Version:` header and `LHR_VERSION`. Change it only on `fork/auto-update`, and keep both values identical.
 - Format is upstream version plus a fourth segment, e.g. `1.5.0.2`, then `1.5.1.1` once upstream ships 1.5.1. Use digits and dots only, because PHP's `version_compare` treats `1.5.0-x` as older than `1.5.0`.
-- Pushing `prod` with a new version makes `.github/workflows/release.yml` tag the commit, build `log-http-requests.zip` and publish the release. Sites update from that release. Publishing one is user-facing, so confirm with the user before you bump the version.
+- Pushing `build` with a new version makes `.github/workflows/release.yml` tag the commit, build `log-http-requests.zip` and publish the release. Sites update from that release. Publishing one is user-facing, so confirm with the user before you bump the version.
 
 ## Gotchas
 
@@ -48,4 +48,4 @@ find . -name '*.php' -not -path './lib/*' -exec php -l {} \;
 node --check assets/js/admin.js
 ```
 
-For behaviour checks, use a throwaway WordPress Studio site: `studio site create --path <scratch dir>`, then `git archive prod | tar -x -C <site>/wp-content/plugins/log-http-requests`. Delete the site afterwards.
+For behaviour checks, use a throwaway WordPress Studio site: `studio site create --path <scratch dir>`, then `git archive build | tar -x -C <site>/wp-content/plugins/log-http-requests`. Delete the site afterwards.

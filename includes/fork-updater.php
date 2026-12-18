@@ -7,7 +7,7 @@
  * stops WordPress from offering the wordpress.org build over this fork.
  *
  * To ship an update: bump "Version" and LHR_VERSION using a fourth segment
- * (1.5.0.1 -> 1.5.0.2) and push prod. .github/workflows/release.yml then tags
+ * (1.5.0.1 -> 1.5.0.2) and push build. .github/workflows/release.yml then tags
  * and publishes the release. Releases marked "pre-release" are ignored.
  */
 
