@@ -1,0 +1,132 @@
+# Fork-only. Publishes a GitHub release with log-http-requests.zip and
+# plugin-info.json; installed sites check the latter via plugin-update-checker
+# (includes/fork-updater.php).
+#
+# - Push to build with a new "Version:" header -> creates tag vX.Y.Z.N + release.
+# - Push a vX.Y.Z.N tag by hand -> creates the release for that tag.
+#
+# One workflow instead of "tag workflow -> release workflow": tags pushed with
+# GITHUB_TOKEN never trigger other workflows, so a two-step chain would need a
+# personal access token.
+
+name: Release
+
+on:
+  push:
+    branches: [build]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # need tags and origin/build
+
+      - name: Read and check version
+        id: version
+        run: |
+          set -euo pipefail
+          header=$(sed -nE 's/^Version:[[:space:]]*([^[:space:]]+).*/\1/p' log-http-requests.php | head -1)
+          constant=$(sed -nE "s/.*define\( *'LHR_VERSION', *'([^']+)'.*/\1/p" log-http-requests.php | head -1)
+          echo "Version header: $header, LHR_VERSION: $constant"
+
+          if [ "$header" != "$constant" ]; then
+            echo "::error file=log-http-requests.php::Version header ($header) and LHR_VERSION ($constant) differ"
+            exit 1
+          fi
+          # Digits and dots only: "1.5.0-fork.1" sorts BELOW 1.5.0 in PHP's
+          # version_compare, so sites would never update to it.
+          if ! [[ "$header" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error file=log-http-requests.php::Version '$header' must be digits and dots, e.g. 1.5.0.2"
+            exit 1
+          fi
+
+          tag="v$header"
+          echo "version=$header" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$GITHUB_REF_NAME" != "$tag" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match plugin version $header (expected $tag)"
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/build; then
+              echo "::error::Tag $GITHUB_REF_NAME is not on the build branch; refusing to release it"
+              exit 1
+            fi
+          fi
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF_TYPE" = "branch" ] && git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            if [ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$GITHUB_SHA" ]; then
+              echo "::error::Tag $tag already exists on another commit. Bump the version to release this push."
+              exit 1
+            fi
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Lint PHP
+        if: steps.version.outputs.skip == 'false'
+        run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Build zip
+        if: steps.version.outputs.skip == 'false'
+        # .gitattributes export-ignore keeps .github/, FORK.md etc. out.
+        run: git archive --format=zip --prefix=log-http-requests/ -o log-http-requests.zip "$GITHUB_SHA"
+
+      - name: Build update metadata
+        if: steps.version.outputs.skip == 'false'
+        # Sites read this from /releases/latest/download/plugin-info.json
+        # (a file download, not the rate-limited REST API).
+        run: |
+          set -euo pipefail
+          field() { sed -nE "s/^$1:[[:space:]]*(.+)$/\1/p" "$2" | head -1 | tr -d '\r'; }
+          repo_url="https://github.com/$GITHUB_REPOSITORY"
+          jq -n \
+            --arg name "$(field 'Plugin Name' log-http-requests.php)" \
+            --arg version "$VERSION" \
+            --arg download_url "$repo_url/releases/download/$TAG/log-http-requests.zip" \
+            --arg homepage "$repo_url" \
+            --arg requires "$(field 'Requires at least' readme.txt)" \
+            --arg tested "$(field 'Tested up to' readme.txt)" \
+            --arg last_updated "$(date -u '+%Y-%m-%d %H:%M:%S')" \
+            --arg description "$(field 'Description' log-http-requests.php)" \
+            --arg changelog "<p><a href=\"$repo_url/releases/tag/$TAG\">Release notes for $TAG</a></p>" \
+            '{name: $name, slug: "log-http-requests", version: $version,
+              download_url: $download_url, homepage: $homepage,
+              requires: $requires, tested: $tested, requires_php: "7.4",
+              last_updated: $last_updated,
+              sections: {description: $description, changelog: $changelog}}' \
+            > plugin-info.json
+          cat plugin-info.json
+          # Fail rather than publish metadata that would break updates.
+          jq -e --arg v "$VERSION" '.name != "" and .version == $v' plugin-info.json > /dev/null
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+
+      - name: Create release
+        if: steps.version.outputs.skip == 'false'
+        run: |
+          gh release create "$TAG" log-http-requests.zip plugin-info.json \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}

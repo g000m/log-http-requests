@@ -14,6 +14,10 @@
     width: 100px;
 }
 
+.widefat .field-date {
+    white-space: nowrap;
+}
+
 .widefat .field-args,
 .widefat .field-response {
     display: none;
@@ -38,11 +42,54 @@
 }
 
 .http-request-args,
-.http-response {
+.http-response,
+.http-response-headers {
     max-height: 300px;
     font-family: monospace;
     white-space: pre;
     overflow: auto;
+}
+
+/* toolbar */
+
+.lhr-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.lhr-count {
+    margin-left: 8px;
+    color: #50575e;
+}
+
+.lhr-toolbar-right .lhr-search {
+    width: 340px;
+}
+
+.lhr-search-help {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 8px auto;
+}
+
+.lhr-search-help summary {
+    cursor: pointer;
+    text-align: right;
+    color: #2271b1;
+}
+
+.lhr-search-help > div {
+    margin-top: 4px;
+    padding: 4px 12px;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+}
+
+.lhr-search-syntax td {
+    padding: 2px 16px 2px 0;
+    vertical-align: top;
 }
 
 /* pager */
@@ -62,6 +109,12 @@
 .lhr-page.active {
     font-weight: bold;
     cursor: default;
+}
+
+/* header logging switch */
+
+.lhr-headers {
+    margin: 0 0 10px;
 }
 
 /* grid */
@@ -122,4 +175,9 @@
 
 .modal-content-wrap {
     padding: 16px;
+}
+.lhr-listing .lhr-no-results td {
+    padding: 16px;
+    text-align: center;
+    color: #646970;
 }
