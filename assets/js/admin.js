@@ -97,6 +97,7 @@
             $('.http-request-id').text(id);
             $('.http-request-args').text(JSON.stringify(JSON.parse(data.request_args), null, 2));
             $('.http-response').text(JSON.stringify(JSON.parse(data.response), null, 2));
+            $('.http-response-headers').text(data.response_headers ? JSON.stringify(JSON.parse(data.response_headers), null, 2) : '-');
             $('.media-modal').addClass('open');
             $('.media-modal-backdrop').addClass('open');  
         }

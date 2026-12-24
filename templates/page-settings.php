@@ -76,6 +76,8 @@ var LHR = {
                         <div class="box">
                             <h3><?php echo esc_html__( 'Response', 'log-http-requests' ); ?></h3>
                             <div class="http-response"></div>
+                            <h3><?php echo esc_html__( 'Response headers', 'log-http-requests' ); ?></h3>
+                            <div class="http-response-headers"></div>
                         </div>
                     </div>
                 </div>

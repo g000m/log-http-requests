@@ -151,11 +151,19 @@ class Log_HTTP_Requests
         $response = $this->filter_response_headers( $response, $url );
         $response = $this->redact_response( $response );
 
+        // Response headers get their own column so they can be shown and searched
+        $response_headers = null;
+        if ( is_array( $response ) && isset( $response['headers'] ) ) {
+            $response_headers = empty( $response['headers'] ) ? null : wp_json_encode( $response['headers'] );
+            unset( $response['headers'] );
+        }
+
         // False to ignore current row
         $log_data = apply_filters( 'lhr_log_data', [
             'url' => esc_url_raw( $url ),
             'request_args' => wp_json_encode( $args ),
             'response' => wp_json_encode( $response ),
+            'response_headers' => $response_headers,
             'runtime' => floatval( microtime( true ) - $this->start_time ),
             'date_added' => gmdate( 'Y-m-d H:i:s' )
         ]);
@@ -164,7 +172,7 @@ class Log_HTTP_Requests
             $wpdb->insert( 
                 $wpdb->prefix . 'lhr_log', 
                 $log_data,
-                [ '%s', '%s', '%s', '%f', '%s' ]
+                [ '%s', '%s', '%s', '%s', '%f', '%s' ]
             );
         }
     }

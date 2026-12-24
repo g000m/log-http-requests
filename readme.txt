@@ -48,7 +48,7 @@ add_filter( 'lhr_redact_headers', function( $headers ) {
 });
 </pre>
 
-Response headers are kept in the logged response. By default only rate-limit headers (`X-Rate-Limit-*`, `X-RateLimit-*`, `RateLimit-*`, `Retry-After`) are kept, plus every header on 4xx/5xx responses. Keep more headers, per host (`*` is a wildcard, and the `*` key matches every host):
+Response headers are stored in their own column and shown in the request details. By default only rate-limit headers (`X-Rate-Limit-*`, `X-RateLimit-*`, `RateLimit-*`, `Retry-After`) are kept, plus every header on 4xx/5xx responses. Keep more headers, per host (`*` is a wildcard, and the `*` key matches every host):
 
 <pre>
 add_filter( 'lhr_log_headers', function( $headers, $url ) {

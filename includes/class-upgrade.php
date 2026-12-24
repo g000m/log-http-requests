@@ -2,6 +2,9 @@
 
 class LHR_Upgrade
 {
+    // Table schema version, tracked apart from the plugin version
+    const DB_VERSION = 2;
+
     public $version;
     public $last_version;
 
@@ -19,6 +22,12 @@ class LHR_Upgrade
 
             update_option( 'lhr_version', $this->version );
         }
+
+        // dbDelta() adds any missing columns to an existing table
+        if ( (int) get_option( 'lhr_db_version', 1 ) < self::DB_VERSION ) {
+            $this->clean_install();
+            update_option( 'lhr_db_version', self::DB_VERSION );
+        }
     }
 
 
@@ -32,6 +41,7 @@ class LHR_Upgrade
             url TEXT,
             request_args MEDIUMTEXT,
             response MEDIUMTEXT,
+            response_headers MEDIUMTEXT,
             runtime VARCHAR(64),
             date_added DATETIME,
             PRIMARY KEY  (id)

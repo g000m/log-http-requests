@@ -38,7 +38,8 @@
 }
 
 .http-request-args,
-.http-response {
+.http-response,
+.http-response-headers {
     max-height: 300px;
     font-family: monospace;
     white-space: pre;

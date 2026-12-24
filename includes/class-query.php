@@ -32,7 +32,7 @@ class LHR_Query
 
         $this->sql = $this->wpdb->prepare(
             "SELECT SQL_CALC_FOUND_ROWS
-                id, url, request_args, response, runtime, date_added
+                id, url, request_args, response, response_headers, runtime, date_added
             FROM {$this->wpdb->prefix}lhr_log
             ORDER BY $orderby $order, id DESC
             LIMIT %d, %d",
