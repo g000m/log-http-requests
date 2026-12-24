@@ -28,10 +28,11 @@ var LHR = {
     <details class="lhr-search-help">
         <summary><?php echo esc_html__( 'Search tips', 'log-http-requests' ); ?></summary>
         <div id="lhr-search-help">
-            <p><?php echo esc_html__( 'All words must match, anywhere in the URL, request or response. Narrow a word with a prefix:', 'log-http-requests' ); ?></p>
+            <p><?php echo esc_html__( 'All words must match, anywhere in the URL, request, response or response headers. Narrow a word with a prefix:', 'log-http-requests' ); ?></p>
             <table class="lhr-search-syntax">
                 <tr><td><code>url:ontraport.com</code></td><td><?php echo esc_html__( 'URL only', 'log-http-requests' ); ?></td></tr>
                 <tr><td><code>req:contact_id</code> <code>res:error</code></td><td><?php echo esc_html__( 'Request only, response only', 'log-http-requests' ); ?></td></tr>
+                <tr><td><code>header:retry-after</code> <code>header:x-rate-limit-remaining:0</code></td><td><?php echo esc_html__( 'Response headers, by name or value, or a header with a value', 'log-http-requests' ); ?></td></tr>
                 <tr><td><code>status:404</code> <code>status:5</code></td><td><?php echo esc_html__( 'Status code, or any 5xx', 'log-http-requests' ); ?></td></tr>
                 <tr><td><code>method:post</code></td><td><?php echo esc_html__( 'HTTP method', 'log-http-requests' ); ?></td></tr>
                 <tr><td><code>-word</code> <code>-url:cron</code></td><td><?php echo esc_html__( 'Exclude matches', 'log-http-requests' ); ?></td></tr>

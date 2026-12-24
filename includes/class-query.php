@@ -90,7 +90,9 @@ class LHR_Query
      * Parse the search box. Terms are combined with AND; each one can be:
      *
      *   word          URL, request or response contains "word"
-     *   url:word      URL only; also req: / request:, res: / response:
+     *   url:word      URL only; also req: / request:, res: / response:,
+     *                 header: / headers: (response headers, name or value)
+     *   header:name:value   that header, with a value starting with "value"
      *   status:404    HTTP status code; status:4 matches any 4xx
      *   method:post   HTTP method
      *   -term         exclude rows matching term (prefixes work too)
@@ -107,6 +109,8 @@ class LHR_Query
             'request'  => 'request',
             'res'      => 'response',
             'response' => 'response',
+            'header'   => 'header',
+            'headers'  => 'header',
             'status'   => 'status',
             'method'   => 'method',
         ];
@@ -162,11 +166,36 @@ class LHR_Query
                 'url'      => [ 'url' ],
                 'request'  => [ 'request_args' ],
                 'response' => [ 'response' ],
+                'header'   => [ 'response_headers' ],
             ];
+
+            // The response_headers column arrives with schema version 2
+            if ( 2 <= (int) get_option( 'lhr_db_version', 1 ) ) {
+                $columns['any'][] = 'response_headers';
+            }
+            else {
+                $columns['header'] = [];
+            }
+
+            if ( empty( $columns[ $term['field'] ] ) ) {
+                $sql = '0 = 1'; // no headers column yet: match nothing
+                return $term['negate'] ? "NOT ($sql)" : $sql;
+            }
+
+            // header:name:value, against the stored {"name":"value",...}
+            if ( 'header' === $term['field'] && preg_match( '/^([^:]+):(.+)$/', $value, $m ) ) {
+                $pair = wp_json_encode( [ strtolower( $m[1] ) => $m[2] ] );
+                $sql = "COALESCE(response_headers, '') LIKE %s";
+                $args[] = '%' . $this->wpdb->esc_like( substr( $pair, 1, -2 ) ) . '%';
+                return $term['negate'] ? "NOT ($sql)" : $sql;
+            }
+
             $parts = [];
 
             foreach ( $columns[ $term['field'] ] as $column ) {
                 $variants = [ $value ];
+                // Rows without headers hold NULL, which would break NOT (...)
+                $expr = ( 'response_headers' === $column ) ? "COALESCE($column, '')" : $column;
 
                 // Request/response are stored as JSON, where "/" is "\/" etc.
                 if ( 'url' !== $column ) {
@@ -178,7 +207,7 @@ class LHR_Query
                 }
 
                 foreach ( $variants as $variant ) {
-                    $parts[] = "$column LIKE %s";
+                    $parts[] = "$expr LIKE %s";
                     $args[] = '%' . $this->wpdb->esc_like( $variant ) . '%';
                 }
             }
