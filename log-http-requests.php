@@ -146,6 +146,9 @@ class Log_HTTP_Requests
             return;
         }
 
+        $args = $this->redact_request( $args );
+        $response = $this->redact_response( $response );
+
         // False to ignore current row
         $log_data = apply_filters( 'lhr_log_data', [
             'url' => esc_url_raw( $url ),
@@ -162,6 +165,123 @@ class Log_HTTP_Requests
                 [ '%s', '%s', '%s', '%f', '%s' ]
             );
         }
+    }
+
+
+    /**
+     * Header names (case-insensitive, * wildcards allowed) whose values are
+     * replaced before they are logged. "cookie" and "set-cookie" also cover
+     * the request and response cookie lists.
+     */
+    function redacted_headers() {
+        $headers = [
+            'authorization',
+            'proxy-authorization',
+            'cookie',
+            'set-cookie',
+            'x-api-key',
+            'api-key',
+            'api-appid',
+            'x-auth-token',
+            'x-access-token',
+            'x-csrf-token',
+            'x-wp-nonce',
+        ];
+
+        return array_map( 'strtolower', (array) apply_filters( 'lhr_redact_headers', $headers ) );
+    }
+
+
+    /**
+     * Whether a header name or hostname matches any of the patterns
+     * (case-insensitive, * is a wildcard).
+     */
+    function matches_pattern( $name, $patterns ) {
+        $name = strtolower( (string) $name );
+
+        foreach ( $patterns as $pattern ) {
+            $regex = '/^' . str_replace( '\\*', '.*', preg_quote( strtolower( (string) $pattern ), '/' ) ) . '$/';
+            if ( preg_match( $regex, $name ) ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
+    /**
+     * Replace the values of secret headers (API keys, auth, cookies).
+     */
+    function redact_headers( $headers, $redacted ) {
+        if ( ! is_array( $headers ) ) {
+            return $headers;
+        }
+
+        foreach ( $headers as $name => $value ) {
+            if ( $this->matches_pattern( $name, $redacted ) ) {
+                $headers[ $name ] = '[redacted]';
+            }
+        }
+
+        return $headers;
+    }
+
+
+    /**
+     * Replace cookie values. Cookies are WP_Http_Cookie objects or
+     * name => value pairs; objects are cloned so the live request and
+     * response are not changed.
+     */
+    function redact_cookies( $cookies ) {
+        if ( ! is_array( $cookies ) ) {
+            return $cookies;
+        }
+
+        foreach ( $cookies as $key => $cookie ) {
+            if ( is_object( $cookie ) ) {
+                $cookie = clone $cookie;
+                $cookie->value = '[redacted]';
+            }
+            else {
+                $cookie = '[redacted]';
+            }
+            $cookies[ $key ] = $cookie;
+        }
+
+        return $cookies;
+    }
+
+
+    function redact_request( $args ) {
+        if ( ! is_array( $args ) ) {
+            return $args;
+        }
+
+        $redacted = $this->redacted_headers();
+
+        if ( isset( $args['headers'] ) ) {
+            $args['headers'] = $this->redact_headers( $args['headers'], $redacted );
+        }
+
+        if ( ! empty( $args['cookies'] ) && $this->matches_pattern( 'cookie', $redacted ) ) {
+            $args['cookies'] = $this->redact_cookies( $args['cookies'] );
+        }
+
+        return $args;
+    }
+
+
+    function redact_response( $response ) {
+        if ( ! is_array( $response ) ) {
+            return $response;
+        }
+
+        if ( ! empty( $response['cookies'] ) && $this->matches_pattern( 'set-cookie', $this->redacted_headers() ) ) {
+            $response['cookies'] = $this->redact_cookies( $response['cookies'] );
+        }
+
+        return $response;
     }
 }
 

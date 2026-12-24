@@ -38,6 +38,16 @@ add_filter( 'lhr_log_data', function( $data ) {
 
 In the above example, the `$data` array keys correspond to columns within the `lhr_log` database table.
 
+Secret request headers (`Authorization`, `Cookie`, API keys and similar) and cookie values are stored as `[redacted]`. Add your own header names (`*` is a wildcard):
+
+<pre>
+add_filter( 'lhr_redact_headers', function( $headers ) {
+    $headers[] = 'x-my-secret';
+    $headers[] = 'x-*-token';
+    return $headers;
+});
+</pre>
+
 = Important Links =
 * [Github →](https://github.com/FacetWP/log-http-requests)
 
