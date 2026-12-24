@@ -64,6 +64,12 @@
     cursor: default;
 }
 
+/* header logging switch */
+
+.lhr-headers {
+    margin: 0 0 10px;
+}
+
 /* grid */
 
 .wrapper {

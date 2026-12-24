@@ -49,6 +49,7 @@ class Log_HTTP_Requests
         add_action( 'lhr_cleanup_cron', [ $this, 'cleanup' ] );
         add_action( 'wp_ajax_lhr_query', [ $this, 'lhr_query' ] );
         add_action( 'wp_ajax_lhr_clear', [ $this, 'lhr_clear' ] );
+        add_action( 'admin_post_lhr_log_all_headers', [ $this, 'toggle_log_all_headers' ] );
     }
 
 
@@ -147,6 +148,7 @@ class Log_HTTP_Requests
         }
 
         $args = $this->redact_request( $args );
+        $response = $this->filter_response_headers( $response, $url );
         $response = $this->redact_response( $response );
 
         // False to ignore current row
@@ -165,6 +167,105 @@ class Log_HTTP_Requests
                 [ '%s', '%s', '%s', '%f', '%s' ]
             );
         }
+    }
+
+
+    /**
+     * Response headers to keep, by host. Keys are hostnames (* wildcards
+     * allowed, "*" alone matches every host), values are lists of header
+     * names (* wildcards allowed). Rate-limit headers are kept by default.
+     */
+    function logged_headers( $url ) {
+        $headers = [
+            '*' => [ 'x-rate-limit-*', 'x-ratelimit-*', 'ratelimit-*', 'retry-after' ],
+        ];
+
+        return (array) apply_filters( 'lhr_log_headers', $headers, $url );
+    }
+
+
+    /**
+     * Timestamp until which every response header is logged, or 0.
+     */
+    function log_all_headers_until() {
+        $until = (int) get_option( 'lhr_log_all_headers_until', 0 );
+        return ( $until > time() ) ? $until : 0;
+    }
+
+
+    /**
+     * How long "log all headers" stays on, in seconds.
+     */
+    function log_all_headers_duration() {
+        return max( 60, absint( apply_filters( 'lhr_log_all_headers_duration', DAY_IN_SECONDS ) ) );
+    }
+
+
+    /**
+     * Turn "log all headers" on for a limited time, or off (admin-post).
+     */
+    function toggle_log_all_headers() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'log-http-requests' ) );
+        }
+
+        check_admin_referer( 'lhr_log_all_headers' );
+
+        if ( ! empty( $_POST['enable'] ) ) {
+            update_option( 'lhr_log_all_headers_until', time() + $this->log_all_headers_duration(), false );
+        }
+        else {
+            delete_option( 'lhr_log_all_headers_until' );
+        }
+
+        wp_safe_redirect( admin_url( 'tools.php?page=log-http-requests' ) );
+        exit;
+    }
+
+
+    /**
+     * The response headers object doesn't survive JSON encoding (it is
+     * stored as {}), so convert it to an array and keep only the headers
+     * worth logging: all of them on errors or while "log all headers" is
+     * on, otherwise the ones listed for this host.
+     */
+    function filter_response_headers( $response, $url ) {
+        if ( ! is_array( $response ) || ! isset( $response['headers'] ) ) {
+            return $response;
+        }
+
+        $headers = $response['headers'];
+        if ( is_object( $headers ) && method_exists( $headers, 'getAll' ) ) {
+            $headers = $headers->getAll();
+        }
+        elseif ( $headers instanceof Traversable ) {
+            $headers = iterator_to_array( $headers );
+        }
+        $headers = is_array( $headers ) ? $headers : [];
+
+        $code = isset( $response['response']['code'] ) ? (int) $response['response']['code'] : 0;
+        $log_all = $this->log_all_headers_until() || ( 400 <= $code && apply_filters( 'lhr_log_all_headers_on_error', true, $code, $url ) );
+
+        if ( ! $log_all ) {
+            $host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+            $patterns = [];
+
+            foreach ( $this->logged_headers( $url ) as $host_pattern => $names ) {
+                if ( $this->matches_pattern( $host, [ $host_pattern ] ) ) {
+                    $patterns = array_merge( $patterns, (array) $names );
+                }
+            }
+
+            foreach ( $headers as $name => $value ) {
+                if ( ! $this->matches_pattern( $name, $patterns ) ) {
+                    unset( $headers[ $name ] );
+                }
+            }
+        }
+
+        $response['headers'] = $headers;
+
+        return $response;
     }
 
 
@@ -277,7 +378,13 @@ class Log_HTTP_Requests
             return $response;
         }
 
-        if ( ! empty( $response['cookies'] ) && $this->matches_pattern( 'set-cookie', $this->redacted_headers() ) ) {
+        $redacted = $this->redacted_headers();
+
+        if ( isset( $response['headers'] ) ) {
+            $response['headers'] = $this->redact_headers( $response['headers'], $redacted );
+        }
+
+        if ( ! empty( $response['cookies'] ) && $this->matches_pattern( 'set-cookie', $redacted ) ) {
             $response['cookies'] = $this->redact_cookies( $response['cookies'] );
         }
 

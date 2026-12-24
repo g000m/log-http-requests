@@ -48,6 +48,24 @@ add_filter( 'lhr_redact_headers', function( $headers ) {
 });
 </pre>
 
+Response headers are kept in the logged response. By default only rate-limit headers (`X-Rate-Limit-*`, `X-RateLimit-*`, `RateLimit-*`, `Retry-After`) are kept, plus every header on 4xx/5xx responses. Keep more headers, per host (`*` is a wildcard, and the `*` key matches every host):
+
+<pre>
+add_filter( 'lhr_log_headers', function( $headers, $url ) {
+    $headers['api.example.com'] = [ 'x-request-id' ];
+    $headers['*.example.net'] = [ 'x-cache*' ];
+    return $headers;
+}, 10, 2 );
+</pre>
+
+Don't log every header on errors:
+
+<pre>
+add_filter( 'lhr_log_all_headers_on_error', '__return_false' );
+</pre>
+
+To find out which headers are useful, click "Log all headers" on the log screen. It turns itself off after a day; change that with `lhr_log_all_headers_duration` (seconds).
+
 = Important Links =
 * [Github →](https://github.com/FacetWP/log-http-requests)
 
