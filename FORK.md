@@ -19,6 +19,9 @@ Upstream: https://github.com/FacetWP/log-http-requests
 | `fix/asset-versions` | none yet | not submitted |
 | `feature/search` | none yet | not submitted |
 | `feature/screen-options` | none yet | not submitted |
+| `fix/redact-secrets` | none yet | not submitted |
+| `feature/response-headers` | none yet | not submitted (stacked on `fix/redact-secrets`) |
+| `feature/header-search` | none yet | not submitted (stacked on `feature/search`, needs `feature/response-headers`) |
 | `fork/auto-update` | fork-only | n/a |
 
 ## Rebuild the build branch
@@ -27,8 +30,9 @@ Upstream: https://github.com/FacetWP/log-http-requests
 git config rerere.enabled true
 git fetch upstream origin
 git checkout -B build upstream/master
-git merge --no-ff origin/fix/relative-date-units origin/fix/asset-versions origin/feature/search \
-  origin/feature/screen-options origin/fork/auto-update
+git merge --no-ff origin/fix/relative-date-units origin/fix/asset-versions origin/fix/redact-secrets \
+  origin/feature/search origin/feature/screen-options origin/feature/response-headers \
+  origin/feature/header-search origin/fork/auto-update
 ```
 
 ## Release an update
