@@ -49,9 +49,14 @@ class LHR_Query
         $prepare_args[] = $offset;
         $prepare_args[] = $per_page;
 
+        $columns = 'id, url, request_args, response, response_headers, runtime, date_added';
+        if ( 3 <= (int) get_option( 'lhr_db_version', 1 ) ) {
+            $columns .= ', source, level, method, status_code, host, caller, context, page, rule_id, rule_action, message, meta';
+        }
+
         $this->sql = $this->wpdb->prepare(
             "SELECT SQL_CALC_FOUND_ROWS
-                id, url, request_args, response, response_headers, runtime, date_added
+                $columns
             FROM {$this->wpdb->prefix}lhr_log
             $where
             ORDER BY $orderby $order, id DESC
@@ -71,15 +76,25 @@ class LHR_Query
         ];
 
         foreach ( $results as $row ) {
-            $row['status_code'] = '-';
-            $response = json_decode( $row['response'], true );
-            if ( ! empty( $response['response']['code'] ) ) {
+            $stored_code = isset( $row['status_code'] ) ? (int) $row['status_code'] : 0;
+            $row['status_code'] = $stored_code ? $stored_code : '-';
+            $response = json_decode( (string) $row['response'], true );
+            if ( ! $stored_code && ! empty( $response['response']['code'] ) ) {
                 $row['status_code'] = (int) $response['response']['code'];
+            }
+            if ( ! $stored_code && isset( $response['errors'] ) ) {
+                $row['status_code'] = 'error';
+            }
+            // Ingested events have no URL: show their message instead
+            if ( empty( $row['url'] ) && ! empty( $row['message'] ) ) {
+                $row['url'] = '';
             }
             $row['runtime'] = round( floatval( $row['runtime'] ), 4 );
             // Return timestamp for client-side formatting
             $row['date_timestamp'] = strtotime( $row['date_added'] . ' UTC' );
-            $row['url'] = esc_url( $row['url'] );
+            // Raw URL: admin.js inserts it with .text(), so esc_url()'s
+            // &#038; entity would be shown literally (the old "&#038;" bug)
+            $row['url'] = esc_url_raw( (string) $row['url'] );
             $output[] = $row;
         }
 
@@ -96,6 +111,13 @@ class LHR_Query
      *   header:name:value   that header, with a value starting with "value"
      *   status:404    HTTP status code; status:4 matches any 4xx
      *   method:post   HTTP method
+     *   source:shop   entry source ("http" for WP HTTP API requests)
+     *   level:error   entry level
+     *   host:*.stripe.com  host, * wildcards allowed
+     *   caller:woocommerce  calling plugin or theme
+     *   context:cron  admin, front, cron, rest, ajax or cli
+     *   rule:id       rows touched by a rule; action:blocked etc.
+     *   msg:text      message of an ingested event
      *   -term         exclude rows matching term (prefixes work too)
      *   "two words"   phrase, also after a prefix: url:"a b"
      *
@@ -114,6 +136,16 @@ class LHR_Query
             'headers'  => 'header',
             'status'   => 'status',
             'method'   => 'method',
+            // Hub columns (schema version 3)
+            'source'   => 'source',
+            'level'    => 'level',
+            'host'     => 'host',
+            'caller'   => 'caller',
+            'context'  => 'context',
+            'rule'     => 'rule',
+            'action'   => 'action',
+            'msg'      => 'message',
+            'message'  => 'message',
         ];
         $terms = [];
 
@@ -148,10 +180,25 @@ class LHR_Query
     function search_condition( $term, &$args ) {
         $value = $term['value'];
 
-        if ( 'status' === $term['field'] ) {
-            if ( ctype_digit( $value ) ) {
+        $hub = ( 3 <= (int) get_option( 'lhr_db_version', 1 ) );
+        $hub_fields = [ 'source', 'level', 'host', 'caller', 'context', 'rule', 'action', 'message' ];
+
+        if ( in_array( $term['field'], $hub_fields, true ) ) {
+            $sql = $hub ? $this->hub_condition( $term['field'], $value, $args ) : '0 = 1';
+        }
+        elseif ( 'status' === $term['field'] ) {
+            if ( ctype_digit( $value ) && strlen( $value ) <= 3 ) {
                 $sql = 'response LIKE %s';
                 $args[] = '%' . $this->wpdb->esc_like( '"response":{"code":' . $value ) . '%';
+                if ( $hub ) {
+                    // status:4 means 400-499, status:40 means 400-409
+                    $scale = (int) pow( 10, 3 - strlen( $value ) );
+                    $sql = "(COALESCE(status_code, 0) BETWEEN %d AND %d OR (status_code IS NULL AND $sql))";
+                    $like = array_pop( $args );
+                    $args[] = (int) $value * $scale;
+                    $args[] = ( (int) $value + 1 ) * $scale - 1;
+                    $args[] = $like;
+                }
             }
             else {
                 $sql = '0 = 1'; // not a status code: match nothing
@@ -160,10 +207,16 @@ class LHR_Query
         elseif ( 'method' === $term['field'] ) {
             $sql = 'request_args LIKE %s';
             $args[] = '%' . $this->wpdb->esc_like( '"method":"' . strtoupper( $value ) . '"' ) . '%';
+            if ( $hub ) {
+                $like = array_pop( $args );
+                $sql = "(COALESCE(method, '') = %s OR (method IS NULL AND $sql))";
+                $args[] = strtoupper( $value );
+                $args[] = $like;
+            }
         }
         else {
             $columns = [
-                'any'      => [ 'url', 'request_args', 'response' ],
+                'any'      => $hub ? [ 'url', 'request_args', 'response', 'message' ] : [ 'url', 'request_args', 'response' ],
                 'url'      => [ 'url' ],
                 'request'  => [ 'request_args' ],
                 'response' => [ 'response' ],
@@ -196,7 +249,7 @@ class LHR_Query
             foreach ( $columns[ $term['field'] ] as $column ) {
                 $variants = [ $value ];
                 // Rows without headers hold NULL, which would break NOT (...)
-                $expr = ( 'response_headers' === $column ) ? "COALESCE($column, '')" : $column;
+                $expr = in_array( $column, [ 'response_headers', 'message', 'url', 'request_args', 'response' ], true ) ? "COALESCE($column, '')" : $column;
 
                 // Request/response are stored as JSON, where "/" is "\/" etc.
                 if ( 'url' !== $column ) {
@@ -217,6 +270,53 @@ class LHR_Query
         }
 
         return $term['negate'] ? "NOT ($sql)" : $sql;
+    }
+
+
+    /**
+     * SQL for the hub columns. Exact matches use the column indexes;
+     * host: allows * wildcards, caller: and message: are substring matches,
+     * rule: and action: match one item of a comma-separated list.
+     */
+    function hub_condition( $field, $value, &$args ) {
+        switch ( $field ) {
+            case 'source':
+            case 'level':
+            case 'context':
+                $args[] = strtolower( $value );
+                return "COALESCE($field, '') = %s";
+
+            case 'host':
+                if ( false !== strpos( $value, '*' ) ) {
+                    $args[] = str_replace( '*', '%', $this->wpdb->esc_like( strtolower( $value ) ) );
+                }
+                else {
+                    $args[] = '%' . $this->wpdb->esc_like( strtolower( $value ) ) . '%';
+                }
+                return "COALESCE(host, '') LIKE %s";
+
+            case 'caller':
+            case 'message':
+                $args[] = '%' . $this->wpdb->esc_like( $value ) . '%';
+                return "COALESCE($field, '') LIKE %s";
+
+            case 'rule':
+            case 'action':
+                $column = ( 'rule' === $field ) ? 'rule_id' : 'rule_action';
+                $value = strtolower( $value );
+                // Whole item of "a,b,c"; action:dry-run also finds "dry-run:block"
+                $args[] = $value;
+                $args[] = $this->wpdb->esc_like( $value ) . ',%';
+                $args[] = '%,' . $this->wpdb->esc_like( $value );
+                $args[] = '%,' . $this->wpdb->esc_like( $value ) . ',%';
+                $args[] = $this->wpdb->esc_like( $value ) . ':%';
+                $args[] = '%,' . $this->wpdb->esc_like( $value ) . ':%';
+                // COALESCE keeps NULL rows matchable by NOT (...) for -rule: / -action:
+                $expr = "COALESCE($column, '')";
+                return "($expr = %s OR $expr LIKE %s OR $expr LIKE %s OR $expr LIKE %s OR $expr LIKE %s OR $expr LIKE %s)";
+        }
+
+        return '0 = 1';
     }
 
 

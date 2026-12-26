@@ -11,7 +11,7 @@ var LHR = {
 };
 </script>
 
-<div class="wrap">
+<div class="lhr-log-tab">
     <h3><?php echo esc_html__( 'Log HTTP Requests', 'log-http-requests' ); ?></h3>
     <?php
     $lhr_headers_until = LHR()->log_all_headers_until();
@@ -55,6 +55,9 @@ var LHR = {
                 <tr><td><code>header:retry-after</code> <code>header:x-rate-limit-remaining:0</code></td><td><?php echo esc_html__( 'Response headers, by name or value, or a header with a value', 'log-http-requests' ); ?></td></tr>
                 <tr><td><code>status:404</code> <code>status:5</code></td><td><?php echo esc_html__( 'Status code, or any 5xx', 'log-http-requests' ); ?></td></tr>
                 <tr><td><code>method:post</code></td><td><?php echo esc_html__( 'HTTP method', 'log-http-requests' ); ?></td></tr>
+                <tr><td><code>host:*.stripe.com</code> <code>caller:woocommerce</code> <code>context:cron</code></td><td><?php echo esc_html__( 'Host (wildcards), calling plugin or theme, where it ran (admin, front, cron, rest, ajax, cli)', 'log-http-requests' ); ?></td></tr>
+                <tr><td><code>rule:mock-crm</code> <code>action:blocked</code> <code>action:short-circuited</code></td><td><?php echo esc_html__( 'Rows a rule touched, or what happened (blocked, mocked, rewritten, mutated, dry-run, short-circuited, hub)', 'log-http-requests' ); ?></td></tr>
+                <tr><td><code>source:shop</code> <code>level:error</code> <code>msg:timeout</code></td><td><?php echo esc_html__( 'Ingested events: source, level, message', 'log-http-requests' ); ?></td></tr>
                 <tr><td><code>-word</code> <code>-url:cron</code></td><td><?php echo esc_html__( 'Exclude matches', 'log-http-requests' ); ?></td></tr>
                 <tr><td><code>"two words"</code></td><td><?php echo esc_html__( 'Exact phrase', 'log-http-requests' ); ?></td></tr>
             </table>
@@ -65,8 +68,11 @@ var LHR = {
     <table class="widefat lhr-listing">
         <thead>
             <tr>
-                <td><?php echo esc_html__( 'URL', 'log-http-requests' ); ?></td>
+                <td><?php echo esc_html__( 'URL or message', 'log-http-requests' ); ?></td>
                 <td title="<?php echo esc_attr__( 'HTTP response code', 'log-http-requests' ); ?>"><?php echo esc_html__( 'Status', 'log-http-requests' ); ?></td>
+                <td><?php echo esc_html__( 'Source', 'log-http-requests' ); ?></td>
+                <td title="<?php echo esc_attr__( 'Plugin or theme that made the request, and where', 'log-http-requests' ); ?>"><?php echo esc_html__( 'Caller', 'log-http-requests' ); ?></td>
+                <td title="<?php echo esc_attr__( 'What a rule did, or who short-circuited the request', 'log-http-requests' ); ?>"><?php echo esc_html__( 'Rule', 'log-http-requests' ); ?></td>
                 <td title="<?php echo esc_attr__( 'seconds', 'log-http-requests' ); ?>"><?php echo esc_html__( 'Runtime', 'log-http-requests' ); ?></td>
                 <td><?php echo esc_html__( 'Date Added', 'log-http-requests' ); ?></td>
             </tr>
@@ -94,6 +100,7 @@ var LHR = {
                         [<span class="http-request-id"></span>]
                         <span class="http-url"></span>
                     </div>
+                    <dl class="http-context"></dl>
                     <div class="wrapper">
                         <div class="box">
                             <h3><?php echo esc_html__( 'Request', 'log-http-requests' ); ?></h3>

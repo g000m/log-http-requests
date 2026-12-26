@@ -1,0 +1,8 @@
+[
+ {"id":"block-telemetry","description":"Vendor phone-home","match":{"host":"telemetry.vendor.test"},"action":"block"},
+ {"id":"mock-crm","description":"Fake CRM while it is down","match":{"host":"api.crm.test","path":"/v1/contacts*"},"action":"mock","params":{"status":200,"body":{"contacts":[{"id":1,"name":"Test Contact"}]}}},
+ {"id":"payments-sandbox","description":"Send payments to the local sandbox","match":{"host":"api.payments.test"},"action":"rewrite","params":{"url":"http://localhost:9000/*"}},
+ {"id":"env-header","description":"Tag CRM sync calls","match":{"host":"localhost","path":"/echo","caller":"plugin:demo-crm-sync"},"action":"mutate_request","params":{"set_headers":{"X-Env":"staging"},"set":{"timeout":15}}},
+ {"id":"beta-flags","description":"Force beta flag on","match":{"host":"localhost","path":"/flags"},"action":"mutate_response","params":{"body_replace":{"\"beta\":false":"\"beta\":true"},"set_headers":{"x-lhr-note":"flags patched"}}},
+ {"id":"slow-endpoint","description":"Would block the slow endpoint","match":{"host":"localhost","path":"/slow"},"action":"block","dry_run":true}
+]

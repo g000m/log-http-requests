@@ -181,3 +181,26 @@
     text-align: center;
     color: #646970;
 }
+
+/* Log hub (prototype) */
+.lhr-tabs { margin-bottom: 12px; }
+.lhr-hub-tab h3 { margin-top: 28px; }
+.lhr-hub-tab .widefat td, .lhr-hub-tab .widefat th { vertical-align: top; }
+.lhr-json { font-family: Menlo, Consolas, monospace; font-size: 12px; }
+.lhr-code { background: #f6f7f7; border: 1px solid #dcdcde; padding: 10px; overflow: auto; font-size: 12px; }
+.lhr-inline-form { margin: 10px 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.lhr-ok { color: #00a32a; }
+.lhr-bad { color: #d63638; }
+.lhr-listing .field-source, .lhr-listing .field-caller, .lhr-listing .field-rule { font-size: 12px; color: #50575e; }
+.lhr-badge { display: inline-block; padding: 1px 6px; margin: 0 4px 2px 0; border-radius: 3px; background: #f0f0f1; font-size: 11px; }
+.lhr-badge-blocked, .lhr-badge-short-circuited { background: #fcf0f1; color: #b32d2e; }
+.lhr-badge-mocked, .lhr-badge-rewritten, .lhr-badge-rewrite-target { background: #f0f6fc; color: #135e96; }
+.lhr-badge-mutated, .lhr-badge-mutated-response { background: #fcf9e8; color: #8a6d00; }
+.lhr-badge-dry-run-block, .lhr-badge-dry-run-mock, .lhr-badge-dry-run-rewrite, .lhr-badge-dry-run-mutate-request, .lhr-badge-dry-run-mutate-response { background: #f6f7f7; color: #646970; border: 1px dashed #a7aaad; }
+.lhr-badge-hub { background: #edfaef; color: #007017; }
+.lhr-rule-id { font-size: 11px; color: #8c8f94; }
+.lhr-listing tr.lhr-level-error td.field-url a, .lhr-listing tr.lhr-level-critical td.field-url a { color: #b32d2e; }
+.lhr-listing tr.lhr-level-warning td.field-url a { color: #996800; }
+.http-context { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 10px 0; font-size: 12px; }
+.http-context dt { font-weight: 600; text-transform: capitalize; }
+.http-context dd { margin: 0; word-break: break-all; }

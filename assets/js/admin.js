@@ -28,13 +28,29 @@
                     
                     
                     var tr = $('<tr>');
+                    var label = row.url ? row.url : (row.message || '-');
                     var urlTd = $('<td class="field-url">').append(
                         $('<div>').append(
-                            $('<a href="javascript:;">').attr('data-id', idx).text(row.url)
+                            $('<a href="javascript:;">').attr('data-id', idx).text(label)
                         )
                     );
+                    if (row.level && 'info' !== row.level) {
+                        tr.addClass('lhr-level-' + row.level);
+                    }
                     tr.append(urlTd);
                     tr.append($('<td class="field-status-code">').text(row.status_code));
+                    tr.append($('<td class="field-source">').text(row.source || 'http'));
+                    tr.append($('<td class="field-caller">').attr('title', row.page || '').text($.grep([row.caller, row.context], Boolean).join(' · ')));
+                    var actionTd = $('<td class="field-rule">');
+                    if (row.rule_action) {
+                        $.each(row.rule_action.split(','), function(i, action) {
+                            actionTd.append($('<span class="lhr-badge">').addClass('lhr-badge-' + action.replace(/[^a-z-]/g, '-')).text(action));
+                        });
+                        if (row.rule_id) {
+                            actionTd.append($('<div class="lhr-rule-id">').text(row.rule_id));
+                        }
+                    }
+                    tr.append(actionTd);
                     tr.append($('<td class="field-runtime">').addClass(css_class).text(row.runtime));
                     tr.append(LHR.formatDateCell($('<td class="field-date">'), row.date_timestamp));
                     
@@ -42,7 +58,7 @@
                 });
                 if ('' === html && LHR.query_args.search) {
                     html = $('<tr class="lhr-no-results">').append(
-                        $('<td colspan="4">').text('No requests match "' + LHR.query_args.search + '"')
+                        $('<td colspan="8">').text('No requests match "' + LHR.query_args.search + '"')
                     ).prop('outerHTML');
                 }
                 $('.lhr-listing tbody').html(html);
@@ -206,10 +222,19 @@
             LHR.active_id = id;
 
             var data = LHR.response.rows[id];
-            $('.http-url').text(data.url);
+            $('.http-url').text(data.url || data.message || '');
+            var $ctx = $('.http-context').empty();
+            $.each(['source', 'level', 'method', 'caller', 'context', 'page', 'rule_id', 'rule_action', 'message'], function(i, key) {
+                if (data[key]) {
+                    $ctx.append($('<dt>').text(key.replace('_', ' '))).append($('<dd>').text(data[key]));
+                }
+            });
+            if (data.meta) {
+                $ctx.append($('<dt>').text('meta')).append($('<dd>').append($('<code>').text(data.meta)));
+            }
             $('.http-request-id').text(id);
-            $('.http-request-args').text(JSON.stringify(JSON.parse(data.request_args), null, 2));
-            $('.http-response').text(JSON.stringify(JSON.parse(data.response), null, 2));
+            $('.http-request-args').text(data.request_args ? JSON.stringify(JSON.parse(data.request_args), null, 2) : '-');
+            $('.http-response').text(data.response ? JSON.stringify(JSON.parse(data.response), null, 2) : '-');
             $('.http-response-headers').text(data.response_headers ? JSON.stringify(JSON.parse(data.response_headers), null, 2) : '-');
             $('.media-modal').addClass('open');
             $('.media-modal-backdrop').addClass('open');  

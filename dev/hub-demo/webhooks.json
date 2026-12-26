@@ -1,0 +1,5 @@
+[
+ {"id":"rate-limits","when":"status:429","url":"http://localhost:9100/hooks/rate-limit","secret":"whsec_demo","throttle":0},
+ {"id":"telemetry-blocked","when":"rule:block-telemetry","url":"http://localhost:9100/hooks/blocked","throttle":60},
+ {"id":"shop-errors","when":"source:shop-worker level:error","url":"http://localhost:9100/hooks/shop-errors","secret":"whsec_shop","throttle":0}
+]

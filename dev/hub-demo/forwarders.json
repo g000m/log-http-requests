@@ -1,0 +1,6 @@
+[
+ {"id":"loki","type":"loki","url":"http://localhost:9100","token":"grafana:demo-key","filter":"-action:hub"},
+ {"id":"datadog","type":"datadog","url":"http://localhost:9100/datadog/api/v2/logs","token":"dd_demo_key","filter":"-level:info"},
+ {"id":"cf-worker","type":"http","url":"http://localhost:9100/generic","token":"cf_demo","secret":"fwd_secret"},
+ {"id":"betterstack","type":"betterstack","url":"http://localhost:9100/betterstack","token":"bs_demo","filter":"source:shop-worker"}
+]

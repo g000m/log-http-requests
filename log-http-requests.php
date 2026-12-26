@@ -30,6 +30,9 @@ defined( 'ABSPATH' ) or exit;
 // Fork-only: updates from GitHub releases (see includes/fork-updater.php)
 require_once __DIR__ . '/includes/fork-updater.php';
 
+// Log hub: rules, ingest, forwarders, webhooks, read API, MCP (includes/hub/)
+require_once __DIR__ . '/includes/hub/class-lhr-hub.php';
+
 class Log_HTTP_Requests
 {
     public $query;
@@ -48,8 +51,9 @@ class Log_HTTP_Requests
         add_action( 'init', [ $this, 'init' ] );
         add_action( 'admin_menu', [ $this, 'admin_menu' ] );
         add_action( 'admin_enqueue_scripts', [ $this, 'admin_scripts' ] );
-        add_filter( 'http_request_args', [ $this, 'start_timer' ] );
-        add_action( 'http_api_debug', [ $this, 'capture_request' ], 10, 5 );
+        // Capture now lives in LHR_Recorder (includes/hub/), which also logs
+        // requests that other plugins short-circuit.
+        LHR_Hub::instance()->boot();
         add_action( 'lhr_cleanup_cron', [ $this, 'cleanup' ] );
         add_action( 'wp_ajax_lhr_query', [ $this, 'lhr_query' ] );
         add_action( 'wp_ajax_lhr_clear', [ $this, 'lhr_clear' ] );
@@ -66,11 +70,10 @@ class Log_HTTP_Requests
 
 
     function init() {
-        include( LHR_DIR . '/includes/class-upgrade.php' );
-        include( LHR_DIR . '/includes/class-query.php' );
+        require_once LHR_DIR . '/includes/class-upgrade.php';
 
         new LHR_Upgrade();
-        $this->query = new LHR_Query();
+        $this->query = LHR_Store::instance()->query();
 
         if ( ! wp_next_scheduled( 'lhr_cleanup_cron' ) ) {
             wp_schedule_single_event( time() + 86400, 'lhr_cleanup_cron' );
@@ -127,7 +130,16 @@ class Log_HTTP_Requests
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'log-http-requests' ) );
         }
-        include( LHR_DIR . '/templates/page-settings.php' );
+        $tab = LHR_Admin::current();
+        echo '<div class="wrap lhr-wrap">';
+        LHR_Admin::nav();
+        if ( 'log' === $tab ) {
+            include( LHR_DIR . '/templates/page-settings.php' );
+        }
+        else {
+            LHR_Admin::render( $tab );
+        }
+        echo '</div>';
     }
 
 
@@ -170,50 +182,6 @@ class Log_HTTP_Requests
         $this->validate();
 
         LHR()->query->truncate_table();
-    }
-
-
-    function start_timer( $args ) {
-        $this->start_time = microtime( true );
-        return $args;
-    }
-
-
-    function capture_request( $response, $context, $transport, $args, $url ) {
-        global $wpdb;
-
-        if ( false !== strpos( $url, 'doing_wp_cron' ) ) {
-            return;
-        }
-
-        $args = $this->redact_request( $args );
-        $response = $this->filter_response_headers( $response, $url );
-        $response = $this->redact_response( $response );
-
-        // Response headers get their own column so they can be shown and searched
-        $response_headers = null;
-        if ( is_array( $response ) && isset( $response['headers'] ) ) {
-            $response_headers = empty( $response['headers'] ) ? null : wp_json_encode( $response['headers'] );
-            unset( $response['headers'] );
-        }
-
-        // False to ignore current row
-        $log_data = apply_filters( 'lhr_log_data', [
-            'url' => esc_url_raw( $url ),
-            'request_args' => wp_json_encode( $args ),
-            'response' => wp_json_encode( $response ),
-            'response_headers' => $response_headers,
-            'runtime' => floatval( microtime( true ) - $this->start_time ),
-            'date_added' => gmdate( 'Y-m-d H:i:s' )
-        ]);
-
-        if ( false !== $log_data ) {
-            $wpdb->insert( 
-                $wpdb->prefix . 'lhr_log', 
-                $log_data,
-                [ '%s', '%s', '%s', '%s', '%f', '%s' ]
-            );
-        }
     }
 
 
